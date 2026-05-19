@@ -146,6 +146,8 @@ export const v8Content = {
     stages: [
       {
         id: 'stage0',
+        shortLabel: 'Healthy',
+        systems: [],
         overline: 'An example CKM story - part 1',
         headline: 'Healthy.',
         body: 'No CKM risk factors. No kidney disease. No cardiovascular disease. Starting from a strong place.',
@@ -153,6 +155,8 @@ export const v8Content = {
       },
       {
         id: 'stage1',
+        shortLabel: 'At risk',
+        systems: ['metabolic'],
         overline: 'An example CKM story - part 2',
         headline: 'Risk factors present.',
         body: 'Early metabolic signals — elevated blood pressure, blood sugar, weight, or cholesterol — but no organ damage yet. This stage affects most U.S. adults.',
@@ -160,6 +164,8 @@ export const v8Content = {
       },
       {
         id: 'stage2',
+        shortLabel: 'Kidneys',
+        systems: ['metabolic', 'kidney'],
         overline: 'An example CKM story - part 3',
         headline: 'Kidney involvement.',
         body: 'Kidney function begins to decline, or metabolic risk factors have become more severe. The kidneys and heart are beginning to feel the strain together.',
@@ -168,6 +174,8 @@ export const v8Content = {
       },
       {
         id: 'stage3',
+        shortLabel: 'Heart',
+        systems: ['metabolic', 'kidney', 'heart'],
         overline: 'An example CKM story - part 4',
         headline: 'Early heart signals.',
         body: 'Imaging or tests show early signs of cardiovascular disease — often with no symptoms yet. This is still a window for meaningful action.',
@@ -175,6 +183,8 @@ export const v8Content = {
       },
       {
         id: 'stage4',
+        shortLabel: 'CVD',
+        systems: ['metabolic', 'kidney', 'heart'],
         overline: 'An example CKM story - part 5',
         headline: 'Cardiovascular disease.',
         body: 'A heart attack, stroke, heart failure, or another cardiovascular event has occurred alongside CKM risk factors. Managing all three systems together is critical.',
@@ -184,6 +194,13 @@ export const v8Content = {
           'Many aspects of CKM syndrome are preventable, treatable, and sometimes reversible.',
       },
     ],
+  },
+
+  // Scene 8g — Stages timeline (horizontal overview)
+  stagesTimeline: {
+    overline: 'CKM Syndrome',
+    headline: 'The stages, connected.',
+    body: 'Tap any stage to see what it means — and what can help.',
   },
 
   // Scene 8 — The shift

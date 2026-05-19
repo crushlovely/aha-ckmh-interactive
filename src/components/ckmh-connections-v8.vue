@@ -1,14 +1,3 @@
-<!--
-  Intro, set up the user to know that this is a different kind of experience,
-  a more step-by-step interaction vs a bunch of content you read.
-
-  !! Change ckm steps to read more like a sample journey/story.
-
-  Some kind of visual / table etc. to illustrate the stages and how they build on
-  each other over time. Maybe a timeline or a stack of blocks that grow,
-  or a branching path that shows how different conditions can lead to CKM.
--->
-
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { gsap } from 'gsap'
@@ -60,6 +49,7 @@ function scrollToNextScene() {
     ckmStage2: ckmStage2Scene,
     ckmStage3: ckmStage3Scene,
     ckmStage4: ckmStage4Scene,
+    stagesTimeline: stagesTimelineScene,
     takeAction: takeActionScene,
     cta: ctaScene,
   }
@@ -74,6 +64,18 @@ const welcomeForPersona = computed(
 const ctaForPersona = computed(
   () => content.cta.byPersona[persona.value] || content.cta.byPersona.novice,
 )
+
+// ── Scene 8g: Stages timeline ──
+const activeTimelineStage = ref('stage0')
+const activeTimelineStageIndex = computed(() =>
+  content.ckmStages.stages.findIndex((s) => s.id === activeTimelineStage.value),
+)
+const activeTimelineStageData = computed(
+  () => content.ckmStages.stages.find((s) => s.id === activeTimelineStage.value) ?? null,
+)
+function selectTimelineStage(id) {
+  activeTimelineStage.value = id
+}
 
 // ── Scene 9: Take Action ──
 const selectedHabit = ref(null)
@@ -133,6 +135,7 @@ const ckmStage1Scene = ref(null)
 const ckmStage2Scene = ref(null)
 const ckmStage3Scene = ref(null)
 const ckmStage4Scene = ref(null)
+const stagesTimelineScene = ref(null)
 const hkScene = ref(null)
 const hmScene = ref(null)
 const kmScene = ref(null)
@@ -165,6 +168,7 @@ const SCENE_ORDER = [
   'ckmStage2',
   'ckmStage3',
   'ckmStage4',
+  'stagesTimeline',
   'takeAction',
   'cta',
 ]
@@ -317,6 +321,14 @@ const VENN_STATES = {
     fills: { heart: FILL_BRIGHT, kidney: FILL_BRIGHT, metabolic: FILL_BRIGHT },
     threads: { hk: THREAD_FOCUS, hm: THREAD_FOCUS, km: THREAD_FOCUS },
     labels: { heart: 1, kidney: 1, metabolic: 1 },
+  },
+  stagesTimeline: {
+    scale: 0.45,
+    x: 0,
+    y: 0,
+    fills: { heart: FILL_DIM, kidney: FILL_DIM, metabolic: FILL_DIM },
+    threads: { hk: 0, hm: 0, km: 0 },
+    labels: { heart: 0, kidney: 0, metabolic: 0 },
   },
   takeAction: {
     // Venn ducks out — the eight habits are the entire focus of this beat.
@@ -531,6 +543,7 @@ function getCurrentSceneKey() {
     { el: ckmStage2Scene.value, key: 'ckmStage2' },
     { el: ckmStage3Scene.value, key: 'ckmStage3' },
     { el: ckmStage4Scene.value, key: 'ckmStage4' },
+    { el: stagesTimelineScene.value, key: 'stagesTimeline' },
     { el: takeActionScene.value, key: 'takeAction' },
     { el: ctaScene.value, key: 'cta' },
     { el: stubScene.value, key: 'stub' },
@@ -1123,6 +1136,75 @@ watch(personaIsSet, (isSet) => {
         </div>
       </section>
 
+      <!-- ─── Scene 8g: Stages timeline (horizontal overview) ─── -->
+      <section
+        ref="stagesTimelineScene"
+        class="ckmh-scene ckmh-scene--stages-timeline"
+        :class="{ 'is-active': activeSceneKey === 'stagesTimeline' }"
+      >
+        <div class="ckmh-scene__inner ckmh-scene__inner--stages-timeline">
+          <p class="ckmh-overline">{{ content.stagesTimeline.overline }}</p>
+          <h2 class="ckmh-headline">{{ content.stagesTimeline.headline }}</h2>
+          <p class="ckmh-body">{{ content.stagesTimeline.body }}</p>
+
+          <!-- Nested oval diagram + detail wrapped together so Transition doesn't shift nth-child -->
+          <div class="ckmh-stage-timeline-block">
+            <div class="ckmh-nest-wrap">
+              <!-- Diagram: rings + dots -->
+              <div class="ckmh-nest-diagram" role="group" aria-label="CKM syndrome stages">
+                <!-- Rings rendered outermost-first so inner rings paint on top -->
+                <div
+                  v-for="i in [4, 3, 2, 1]"
+                  :key="'ring-' + i"
+                  class="ckmh-nest-diagram__ring"
+                  :data-stage="i"
+                  :class="{ 'is-visible': i <= activeTimelineStageIndex }"
+                ></div>
+                <!-- Dot buttons -->
+                <button
+                  v-for="(stage, i) in content.ckmStages.stages"
+                  :key="stage.id"
+                  type="button"
+                  class="ckmh-nest-diagram__dot-btn"
+                  :data-stage="i"
+                  :class="{ 'is-active': activeTimelineStage === stage.id }"
+                  :aria-pressed="activeTimelineStage === stage.id"
+                  :aria-label="stage.shortLabel"
+                  @click="selectTimelineStage(stage.id)"
+                ></button>
+              </div>
+              <!-- Label row aligned with dots -->
+              <div class="ckmh-nest-diagram__labels" aria-hidden="true">
+                <span
+                  v-for="(stage, i) in content.ckmStages.stages"
+                  :key="'label-' + stage.id"
+                  class="ckmh-nest-diagram__label"
+                  :class="{ 'is-active': activeTimelineStage === stage.id }"
+                  :data-stage="i"
+                  >{{ stage.shortLabel }}</span
+                >
+              </div>
+            </div>
+
+            <Transition name="ckmh-stage-detail">
+              <div
+                v-if="activeTimelineStageData"
+                class="ckmh-nest-detail"
+                :data-stage="activeTimelineStageIndex"
+              >
+                <p class="ckmh-nest-detail__headline">{{ activeTimelineStageData.headline }}</p>
+                <p class="ckmh-nest-detail__body">{{ activeTimelineStageData.body }}</p>
+                <p v-if="activeTimelineStageData.whatHelps" class="ckmh-nest-detail__helps">
+                  {{ activeTimelineStageData.whatHelps }}
+                </p>
+              </div>
+            </Transition>
+
+            <button type="button" class="ckmh-cue" @click="scrollToNextScene">Continue ↓</button>
+          </div>
+        </div>
+      </section>
+
       <!-- ─── Scene 9: Take Action with interactive habit tiles ─── -->
       <section
         ref="takeActionScene"
@@ -1637,6 +1719,7 @@ watch(personaIsSet, (isSet) => {
 
 /* Tall-content scenes flow naturally instead of being fixed-positioned. */
 .ckmh-scene--take-action .ckmh-scene__inner,
+.ckmh-scene--stages-timeline .ckmh-scene__inner,
 .ckmh-scene--cta .ckmh-scene__inner {
   position: relative;
   bottom: auto;
@@ -1646,7 +1729,8 @@ watch(personaIsSet, (isSet) => {
   padding: 0;
 }
 
-/* takeAction — Venn is a small corner badge so content can sit near the top */
+/* stagesTimeline + takeAction — Venn is a small badge so content sits near the top */
+.ckmh-scene--stages-timeline .ckmh-scene__inner,
 .ckmh-scene--take-action .ckmh-scene__inner {
   margin-top: clamp(2rem, 7vh, 4rem);
 }
@@ -1961,6 +2045,232 @@ watch(personaIsSet, (isSet) => {
   max-width: 32ch;
   border-left: 3px solid var(--accent);
   padding-left: 0.85rem;
+}
+
+/* ── Scene 8g: Stages timeline ───────────────── */
+.ckmh-scene__inner--stages-timeline {
+  max-width: 38rem;
+}
+
+.ckmh-stage-timeline-block {
+  margin-top: 1.5rem;
+}
+
+/* Detail card accent colors */
+.ckmh-nest-detail[data-stage='0'] {
+  --detail-color: #2e7d44;
+}
+.ckmh-nest-detail[data-stage='1'] {
+  --detail-color: #c9a227;
+}
+.ckmh-nest-detail[data-stage='2'] {
+  --detail-color: #e07a2f;
+}
+.ckmh-nest-detail[data-stage='3'] {
+  --detail-color: #c42b1c;
+}
+.ckmh-nest-detail[data-stage='4'] {
+  --detail-color: #8b0000;
+}
+
+/* ── Nested oval diagram ── */
+.ckmh-nest-wrap {
+  margin: 1.25rem 0 1.5rem;
+}
+
+/* Fixed-height zone for rings + dots */
+.ckmh-nest-diagram {
+  position: relative;
+  width: 100%;
+  height: 2.25rem;
+}
+
+/* Background oval rings — all left-anchored, varying widths.
+   Inner rings have higher z-index and cover the inner portion of outer rings,
+   leaving each outer ring's color visible only as a right-side band. */
+.ckmh-nest-diagram__ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0.96);
+  transform-origin: left center;
+  /* Disappear instantly when no longer active */
+  transition:
+    opacity 300ms ease,
+    transform 300ms ease;
+  transition-delay: 0ms;
+}
+
+.ckmh-nest-diagram__ring.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Stagger ring appearance outermost-first so they "unfold" inward */
+.ckmh-nest-diagram__ring.is-visible[data-stage='4'] {
+  transition-delay: 0ms;
+}
+.ckmh-nest-diagram__ring.is-visible[data-stage='3'] {
+  transition-delay: 60ms;
+}
+.ckmh-nest-diagram__ring.is-visible[data-stage='2'] {
+  transition-delay: 120ms;
+}
+.ckmh-nest-diagram__ring.is-visible[data-stage='1'] {
+  transition-delay: 180ms;
+}
+
+/* Ring widths: ring N covers dots 0..N (dot centers at 10%, 30%, 50%, 70%, 90%)
+   Each ring's right edge sits 10% past its rightmost dot center. */
+.ckmh-nest-diagram__ring[data-stage='1'] {
+  width: 40%;
+  background: #f5e4a0;
+  z-index: 4;
+}
+.ckmh-nest-diagram__ring[data-stage='2'] {
+  width: 60%;
+  background: #f2c090;
+  outline: 5px solid #f2c090;
+  z-index: 3;
+}
+.ckmh-nest-diagram__ring[data-stage='3'] {
+  width: 80%;
+  background: #e89080;
+  outline: 10px solid #e89080;
+  z-index: 2;
+}
+.ckmh-nest-diagram__ring[data-stage='4'] {
+  width: 100%;
+  background: #d86060;
+  outline: 15px solid #d86060;
+  z-index: 1;
+}
+
+/* Dot buttons — colored circles, absolutely positioned, above rings */
+.ckmh-nest-diagram__dot-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2.5px solid var(--paper);
+  background: var(--dot-color);
+  cursor: pointer;
+  z-index: 10;
+  transition:
+    transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 200ms ease;
+}
+
+.ckmh-nest-diagram__dot-btn:hover {
+  transform: translateY(-50%) scale(1.15);
+}
+
+.ckmh-nest-diagram__dot-btn.is-active {
+  transform: translateY(-50%) scale(1.22);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.ckmh-nest-diagram__dot-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px var(--dot-color),
+    0 0 0 5px rgba(255, 255, 255, 0.8);
+}
+
+/* Dot positions (centered at 10%, 30%, 50%, 70%, 90%) and colors */
+.ckmh-nest-diagram__dot-btn[data-stage='0'] {
+  --dot-color: #2e7d44;
+  left: calc(10% - 1rem);
+}
+.ckmh-nest-diagram__dot-btn[data-stage='1'] {
+  --dot-color: #c9a227;
+  left: calc(30% - 1rem);
+}
+.ckmh-nest-diagram__dot-btn[data-stage='2'] {
+  --dot-color: #e07a2f;
+  left: calc(50% - 1rem);
+}
+.ckmh-nest-diagram__dot-btn[data-stage='3'] {
+  --dot-color: #c42b1c;
+  left: calc(70% - 1rem);
+}
+.ckmh-nest-diagram__dot-btn[data-stage='4'] {
+  --dot-color: #8b0000;
+  left: calc(90% - 1rem);
+}
+
+/* Label row — 5 equal columns aligned with dot centers */
+.ckmh-nest-diagram__labels {
+  display: flex;
+  margin-top: 20px;
+}
+
+.ckmh-nest-diagram__label {
+  flex: 1;
+  text-align: center;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--ink-faint);
+  transition: color 200ms ease;
+}
+
+.ckmh-nest-diagram__label.is-active {
+  color: var(--ink);
+}
+
+/* Detail panel */
+.ckmh-nest-detail {
+  margin-top: 0.25rem;
+  border-left: 3px solid var(--detail-color, var(--rule));
+  padding-left: 1rem;
+}
+
+.ckmh-nest-detail__headline {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.4vw, 1.05rem);
+  color: var(--detail-color, var(--ink));
+  margin: 0 0 0.6rem;
+}
+
+.ckmh-nest-detail__body {
+  font-family: inherit;
+  font-size: clamp(0.9rem, 2.3vw, 1rem);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  margin: 0 0 0.75rem;
+}
+
+.ckmh-nest-detail__helps {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: clamp(0.88rem, 2.2vw, 0.97rem);
+  line-height: 1.5;
+  color: var(--ink);
+  margin: 0;
+}
+
+.ckmh-stage-detail-enter-active,
+.ckmh-stage-detail-leave-active {
+  transition:
+    opacity 280ms ease,
+    transform 280ms ease;
+}
+.ckmh-stage-detail-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.ckmh-stage-detail-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 /* ── Scene 9: Take Action ─────────────────────── */
