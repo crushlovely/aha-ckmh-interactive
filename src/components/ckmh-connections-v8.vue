@@ -1,3 +1,14 @@
+<!--
+  Intro, set up the user to know that this is a different kind of experience,
+  a more step-by-step interaction vs a bunch of content you read.
+
+  !! Change ckm steps to read more like a sample journey/story.
+
+  Some kind of visual / table etc. to illustrate the stages and how they build on
+  each other over time. Maybe a timeline or a stack of blocks that grow,
+  or a branching path that shows how different conditions can lead to CKM.
+-->
+
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { gsap } from 'gsap'
@@ -914,7 +925,9 @@ watch(personaIsSet, (isSet) => {
               <p class="ckmh-guess__answer-sub">
                 {{ content.guess.answerSubLine }}
               </p>
-              <button type="button" class="ckmh-cue is-ready" @click="scrollToNextScene">Continue ↓</button>
+              <button type="button" class="ckmh-cue is-ready" @click="scrollToNextScene">
+                Continue ↓
+              </button>
             </div>
           </Transition>
         </div>
@@ -940,7 +953,9 @@ watch(personaIsSet, (isSet) => {
               </li>
             </ul>
             <p class="ckmh-guess__closing">{{ content.guess.closing }}</p>
-            <button type="button" class="ckmh-cue is-ready" @click="scrollToNextScene">Continue ↓</button>
+            <button type="button" class="ckmh-cue is-ready" @click="scrollToNextScene">
+              Continue ↓
+            </button>
           </div>
         </div>
       </section>
@@ -1152,12 +1167,14 @@ watch(personaIsSet, (isSet) => {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="ckmh-habit-detail__resource-link"
-                  >{{ r.label }} ↗</a>
+                    >{{ r.label }} ↗</a
+                  >
                   <span
                     v-if="r.placeholder"
                     class="ckmh-habits__resource-flag"
                     title="Resource link placeholder — needs AHA validation"
-                  >placeholder</span>
+                    >placeholder</span
+                  >
                 </li>
               </ul>
             </div>
@@ -1643,14 +1660,14 @@ watch(personaIsSet, (isSet) => {
 
 /* Connection scenes (5–7) — sized narrower for headline focus */
 .ckmh-scene__inner--connection {
-  max-width: 32rem;
+  max-width: 38rem;
 }
 
 /* Scene 4.5 — Venn intro: hero moment for the Venn diagram.
    With the split-pane stage, the saturated Venn fills the top zone
    and the copy fills the bottom zone — they no longer compete. */
 .ckmh-scene__inner--venn-intro {
-  max-width: 32rem;
+  max-width: 38rem;
 }
 
 /* ── Stagecraft: every scene's text content is choreographed ────
@@ -1709,11 +1726,11 @@ watch(personaIsSet, (isSet) => {
 
 /* ── Scene 4a: supporting stats ───────────────── */
 .ckmh-scene__inner--guess-stats {
-  max-width: 32rem;
+  max-width: 38rem;
 }
 
 .ckmh-scene__inner--guess {
-  max-width: 32rem;
+  max-width: 38rem;
 }
 
 .ckmh-guess__framing {
@@ -1884,7 +1901,7 @@ watch(personaIsSet, (isSet) => {
 }
 
 .ckmh-scene__inner--shift {
-  max-width: 32rem;
+  max-width: 38rem;
 }
 
 .ckmh-shift__messages {
@@ -1920,7 +1937,7 @@ watch(personaIsSet, (isSet) => {
 
 /* ── Scenes 8a–8f: CKM Syndrome Stages ───────── */
 .ckmh-scene__inner--ckm-stage {
-  max-width: 32rem;
+  max-width: 38rem;
 }
 
 .ckmh-stage__what-helps {
@@ -1977,7 +1994,9 @@ watch(personaIsSet, (isSet) => {
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 200ms ease, background 200ms ease;
+  transition:
+    border-color 200ms ease,
+    background 200ms ease;
 }
 
 .ckmh-habits-grid__btn:hover,
@@ -2099,7 +2118,9 @@ watch(personaIsSet, (isSet) => {
 /* ── Detail panel transition ── */
 .ckmh-habit-detail-enter-active,
 .ckmh-habit-detail-leave-active {
-  transition: opacity 220ms ease, transform 220ms ease;
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
 }
 
 .ckmh-habit-detail-enter-from,
@@ -2113,7 +2134,7 @@ watch(personaIsSet, (isSet) => {
    content drops below the closing-hero Venn pane. */
 
 .ckmh-scene__inner--cta {
-  max-width: 32rem;
+  max-width: 38rem;
   /* Flex column so the button and secondary link stack vertically and
      `align-self: flex-start` works as intended on each. */
   display: flex;
@@ -2369,7 +2390,7 @@ watch(personaIsSet, (isSet) => {
      anchored toward the right edge of the left pane so it sits closer
      to the Venn. */
   .ckmh-scene__inner > * {
-    max-width: 32rem;
+    max-width: 38rem;
     margin-left: auto;
   }
 
@@ -2398,7 +2419,7 @@ watch(personaIsSet, (isSet) => {
     margin-left: clamp(3rem, 6vw, 6rem);
     margin-right: 50vw;
     padding: 0 clamp(2rem, 4vw, 4rem) 0 0;
-    max-width: 32rem;
+    max-width: 38rem;
   }
 
   /* takeAction has no Venn — content centers on full viewport */
@@ -2421,7 +2442,7 @@ watch(personaIsSet, (isSet) => {
     left: 50%;
     right: auto;
     transform: translate(-50%, -50%);
-    width: auto;
+    width: 100%;
     max-width: 38rem;
     padding: 0 clamp(2rem, 5vw, 4rem);
   }
