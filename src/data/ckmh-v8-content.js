@@ -197,10 +197,49 @@ export const v8Content = {
   },
 
   // Scene 8g — Stages timeline (horizontal overview)
+  // Separate from ckmStages.stages — condensed, reference-card tone for the
+  // tap-to-explore overview (vs. the narrative story walk of scenes 8a–8f).
   stagesTimeline: {
-    overline: 'CKM Syndrome',
+    overline: 'CKM Staging Model',
     headline: 'The stages, connected.',
     body: 'Tap any stage to see what it means — and what can help.',
+    stages: [
+      {
+        id: 'stage0',
+        shortLabel: 'Ideal CKM Health',
+        stageNumber: 'Stage 0',
+        headline: 'No Risk Factors.',
+        body: "Healthy metabolic markers, well-functioning kidneys, strong cardiovascular health. This is the foundation CKM care aims to protect — and Life's Essential 8 habits are what keep you here.",
+      },
+      {
+        id: 'stage1',
+        shortLabel: 'Early Signs',
+        stageNumber: 'Stage 1',
+        headline: 'Excess Weight and/or Prediabetes.',
+        body: "Excess weight — especially around the waist — and prediabetes are early signs that the body's blood sugar regulation and metabolic balance are shifting. The heart and kidneys are still unaffected at this stage. Lifestyle changes can often reverse it entirely.",
+      },
+      {
+        id: 'stage2',
+        shortLabel: 'Increasing Risk',
+        stageNumber: 'Stage 2',
+        headline: 'Metabolic Risk Factors and/or CKD.',
+        body: 'Metabolic syndrome, type 2 diabetes, high blood pressure, abnormal cholesterol, or chronic kidney disease — or a combination — mean the body is under significant metabolic and renal strain. Each condition amplifies the others, raising cardiovascular risk. Medication, close monitoring, and a strong care team can slow progression.',
+      },
+      {
+        id: 'stage3',
+        shortLabel: 'Silent Damage',
+        stageNumber: 'Stage 3',
+        headline: 'Subclinical CVD or Very High-Risk CVD.',
+        body: 'Imaging and tests reveal early cardiovascular disease — arterial plaque buildup (subclinical ASCVD) or early structural heart changes (subclinical heart failure) — often with no symptoms yet. These are signs that years of metabolic and kidney stress are affecting the heart and arteries. Treatment combined with lifestyle changes can still stop or slow further damage.',
+      },
+      {
+        id: 'stage4',
+        shortLabel: 'Advanced Damage',
+        stageNumber: 'Stage 4',
+        headline: 'Clinical CVD.',
+        body: 'Coronary heart disease, heart failure, atrial fibrillation, stroke, or peripheral artery disease has occurred alongside kidney disease and metabolic risk factors. All three systems are now affecting each other. A coordinated care team managing heart, kidney, and metabolic health together offers the strongest path forward.',
+      },
+    ],
   },
 
   // Scene 8 — The shift

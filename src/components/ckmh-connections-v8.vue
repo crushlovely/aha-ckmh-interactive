@@ -68,10 +68,10 @@ const ctaForPersona = computed(
 // ── Scene 8g: Stages timeline ──
 const activeTimelineStage = ref('stage0')
 const activeTimelineStageIndex = computed(() =>
-  content.ckmStages.stages.findIndex((s) => s.id === activeTimelineStage.value),
+  content.stagesTimeline.stages.findIndex((s) => s.id === activeTimelineStage.value),
 )
 const activeTimelineStageData = computed(
-  () => content.ckmStages.stages.find((s) => s.id === activeTimelineStage.value) ?? null,
+  () => content.stagesTimeline.stages.find((s) => s.id === activeTimelineStage.value) ?? null,
 )
 function selectTimelineStage(id) {
   activeTimelineStage.value = id
@@ -323,10 +323,11 @@ const VENN_STATES = {
     labels: { heart: 1, kidney: 1, metabolic: 1 },
   },
   stagesTimeline: {
-    scale: 0.45,
+    // Venn hidden — the nested stage diagram is the entire focus of this beat.
+    scale: 0.5,
     x: 0,
     y: 0,
-    fills: { heart: FILL_DIM, kidney: FILL_DIM, metabolic: FILL_DIM },
+    fills: { heart: 0, kidney: 0, metabolic: 0 },
     threads: { hk: 0, hm: 0, km: 0 },
     labels: { heart: 0, kidney: 0, metabolic: 0 },
   },
@@ -1162,7 +1163,7 @@ watch(personaIsSet, (isSet) => {
                 ></div>
                 <!-- Dot buttons -->
                 <button
-                  v-for="(stage, i) in content.ckmStages.stages"
+                  v-for="(stage, i) in content.stagesTimeline.stages"
                   :key="stage.id"
                   type="button"
                   class="ckmh-nest-diagram__dot-btn"
@@ -1176,7 +1177,7 @@ watch(personaIsSet, (isSet) => {
               <!-- Label row aligned with dots -->
               <div class="ckmh-nest-diagram__labels" aria-hidden="true">
                 <span
-                  v-for="(stage, i) in content.ckmStages.stages"
+                  v-for="(stage, i) in content.stagesTimeline.stages"
                   :key="'label-' + stage.id"
                   class="ckmh-nest-diagram__label"
                   :class="{ 'is-active': activeTimelineStage === stage.id }"
@@ -1192,11 +1193,9 @@ watch(personaIsSet, (isSet) => {
                 class="ckmh-nest-detail"
                 :data-stage="activeTimelineStageIndex"
               >
+                <p class="ckmh-nest-detail__stage-number">{{ activeTimelineStageData.stageNumber }}</p>
                 <p class="ckmh-nest-detail__headline">{{ activeTimelineStageData.headline }}</p>
                 <p class="ckmh-nest-detail__body">{{ activeTimelineStageData.body }}</p>
-                <p v-if="activeTimelineStageData.whatHelps" class="ckmh-nest-detail__helps">
-                  {{ activeTimelineStageData.whatHelps }}
-                </p>
               </div>
             </Transition>
 
@@ -1729,7 +1728,7 @@ watch(personaIsSet, (isSet) => {
   padding: 0;
 }
 
-/* stagesTimeline + takeAction — Venn is a small badge so content sits near the top */
+/* stagesTimeline + takeAction — Venn is hidden; content sits near the top */
 .ckmh-scene--stages-timeline .ckmh-scene__inner,
 .ckmh-scene--take-action .ckmh-scene__inner {
   margin-top: clamp(2rem, 7vh, 4rem);
@@ -2049,7 +2048,10 @@ watch(personaIsSet, (isSet) => {
 
 /* ── Scene 8g: Stages timeline ───────────────── */
 .ckmh-scene__inner--stages-timeline {
-  max-width: 38rem;
+  max-width: 42rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 clamp(1.25rem, 5vw, 2.5rem);
 }
 
 .ckmh-stage-timeline-block {
@@ -2231,6 +2233,16 @@ watch(personaIsSet, (isSet) => {
   margin-top: 0.25rem;
   border-left: 3px solid var(--detail-color, var(--rule));
   padding-left: 1rem;
+}
+
+.ckmh-nest-detail__stage-number {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--detail-color, var(--ink-faint));
+  margin: 0 0 0.3rem;
 }
 
 .ckmh-nest-detail__headline {
@@ -2705,9 +2717,10 @@ watch(personaIsSet, (isSet) => {
   }
 
   /* Tall-content scenes: natural-flow layout. cta keeps the left-pane
-     constraint so its hero Venn has the right pane. takeAction has no
-     Venn so its content can span the full viewport. */
+     constraint so its hero Venn has the right pane. takeAction and
+     stagesTimeline have no Venn so their content spans the full viewport. */
   .ckmh-scene--take-action .ckmh-scene__inner,
+  .ckmh-scene--stages-timeline .ckmh-scene__inner,
   .ckmh-scene--cta .ckmh-scene__inner {
     position: relative;
     top: auto;
@@ -2720,6 +2733,7 @@ watch(personaIsSet, (isSet) => {
   }
 
   .ckmh-scene--take-action .ckmh-scene__inner > *,
+  .ckmh-scene--stages-timeline .ckmh-scene__inner > *,
   .ckmh-scene--cta .ckmh-scene__inner > * {
     margin-left: 0;
   }
@@ -2732,8 +2746,9 @@ watch(personaIsSet, (isSet) => {
     max-width: 38rem;
   }
 
-  /* takeAction has no Venn — content centers on full viewport */
-  .ckmh-scene--take-action .ckmh-scene__inner {
+  /* takeAction + stagesTimeline: no Venn — content centers on full viewport */
+  .ckmh-scene--take-action .ckmh-scene__inner,
+  .ckmh-scene--stages-timeline .ckmh-scene__inner {
     margin-left: auto;
     margin-right: auto;
     padding: 0 clamp(2rem, 5vw, 4rem);
