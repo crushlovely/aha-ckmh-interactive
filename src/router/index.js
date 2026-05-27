@@ -6,6 +6,7 @@ import V4View from '../views/V4View.vue'
 import V5View from '../views/V5View.vue'
 import V7View from '../views/V7View.vue'
 import V8View from '../views/V8View.vue'
+import V9View from '../views/V9View.vue'
 
 const router = createRouter({
   history: process.env.NODE_ENV === 'production' ? createWebHashHistory() : createWebHistory(import.meta.env.BASE_URL),
@@ -44,6 +45,11 @@ const router = createRouter({
       path: '/v8',
       name: 'v8',
       component: V8View,
+    },
+    {
+      path: '/v9',
+      name: 'v9',
+      component: V9View,
     },
   ],
 })
