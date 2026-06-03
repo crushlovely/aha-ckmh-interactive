@@ -118,6 +118,14 @@ const vennStyle = computed(() => ({
   transform: `scale(${vennScale.value}) translate(${vennX.value}px, ${vennY.value}px)`,
 }))
 
+// Which connection pair is active — drives the traveling-dot animation layer.
+const connectorScene = computed(() => {
+  if (activeSceneKey.value === 'hk') return 'hk'
+  if (activeSceneKey.value === 'hm') return 'hm'
+  if (activeSceneKey.value === 'km') return 'km'
+  return null
+})
+
 // Connection scene refs
 const guessScene = ref(null)
 const guessStatsScene = ref(null)
@@ -138,7 +146,7 @@ const ctaScene = ref(null)
 // Venn group state class names — applied to each <g> in the illustrated SVG.
 // CSS defines the opacity (and any icon scaling) for each state.
 const STATE_FULL = 'venn-state-full' // spotlight / fully lit
-const STATE_DIM = 'venn-state-dim' // slightly dim — non-connected in connection scenes
+// const STATE_DIM = 'venn-state-dim' // slightly dim — non-connected in connection scenes
 const STATE_SUBDUED = 'venn-state-subdued' // default background dim (teammates scene)
 const STATE_FAINT = 'venn-state-faint' // barely visible (CKM stage 0 healthy)
 const STATE_HIDDEN = 'venn-state-hidden' // fully hidden
@@ -218,21 +226,21 @@ const VENN_STATES = {
     scale: 0.88,
     x: 0,
     y: 0,
-    states: { cardiovascular: STATE_FULL, kidney: STATE_FULL, metabolic: STATE_DIM },
+    states: { cardiovascular: STATE_FULL, kidney: STATE_FULL, metabolic: STATE_FAINT },
   },
   hm: {
     // Heart–metabolic connection: cardiovascular + metabolic full, kidney slightly dim
     scale: 0.88,
     x: 0,
     y: 0,
-    states: { cardiovascular: STATE_FULL, kidney: STATE_DIM, metabolic: STATE_FULL },
+    states: { cardiovascular: STATE_FULL, kidney: STATE_FAINT, metabolic: STATE_FULL },
   },
   km: {
     // Kidney–metabolic connection: kidney + metabolic full, cardiovascular slightly dim
     scale: 0.88,
     x: 0,
     y: 0,
-    states: { cardiovascular: STATE_DIM, kidney: STATE_FULL, metabolic: STATE_FULL },
+    states: { cardiovascular: STATE_FAINT, kidney: STATE_FULL, metabolic: STATE_FULL },
   },
   shift: {
     // Full Venn presence — dim/recover sequence plays via playShift()
@@ -540,10 +548,33 @@ watch(personaIsSet, (isSet) => {
         <svg
           viewBox="0 0 1300 1300"
           class="ckmh-venn__svg"
+          :class="connectorScene ? `connector-active connector-active--${connectorScene}` : ''"
           preserveAspectRatio="xMidYMid meet"
+          overflow="visible"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
+          <defs>
+            <!-- Gradient strokes for connector tracks.
+                 Start/end coordinates are external tangent contact points — where a parallel
+                 tangent line touches each circle pair on the outside face (not the outermost tips).
+                 All six points lie on a circle of r≈525 centered at the Venn circumcenter (648,653). -->
+            <linearGradient id="venn-grad-hk" gradientUnits="userSpaceOnUse"
+              x1="368" y1="209" x2="123" y2="638">
+              <stop offset="0%" stop-color="#880000" />
+              <stop offset="100%" stop-color="#317754" />
+            </linearGradient>
+            <linearGradient id="venn-grad-hm" gradientUnits="userSpaceOnUse"
+              x1="921" y1="206" x2="1172" y2="636">
+              <stop offset="0%" stop-color="#880000" />
+              <stop offset="100%" stop-color="#0171A4" />
+            </linearGradient>
+            <linearGradient id="venn-grad-km" gradientUnits="userSpaceOnUse"
+              x1="400" y1="1116" x2="896" y2="1117">
+              <stop offset="0%" stop-color="#317754" />
+              <stop offset="100%" stop-color="#0171A4" />
+            </linearGradient>
+          </defs>
           <g id="kidney" :class="kidneyClass">
             <circle
               cx="400.23"
@@ -805,6 +836,110 @@ watch(personaIsSet, (isSet) => {
               d="M574.91 657.553C568.138 657.553 562.175 656.205 557.022 653.508C551.868 650.811 547.883 647.006 545.066 642.092C542.249 637.178 540.841 631.485 540.841 625.013C540.841 618.421 542.279 612.638 545.156 607.664C548.092 602.63 552.137 598.764 557.291 596.068C562.505 593.311 568.378 591.933 574.91 591.933C583.719 591.933 591.54 594.36 598.371 599.214L590.102 613.327C587.824 611.649 585.487 610.36 583.09 609.461C580.753 608.563 578.266 608.113 575.629 608.113C570.595 608.113 566.55 609.641 563.494 612.698C560.497 615.754 558.999 619.739 558.999 624.653C558.999 629.507 560.467 633.522 563.404 636.698C566.4 639.815 570.505 641.373 575.719 641.373C580.933 641.373 586.326 639.665 591.899 636.249L599.45 650.002C592.319 655.036 584.139 657.553 574.91 657.553ZM663.29 642.182V656.654H656.189C652.354 656.654 649.178 656.175 646.661 655.216C644.204 654.257 642.136 652.879 640.458 651.081C638.84 649.283 637.072 646.796 635.155 643.62L627.604 631.035H624.637V656.654H607.558V592.832H624.637V618.63H626.615L643.604 592.832H662.392L641.627 623.305L648.998 634.811C650.556 637.268 652.264 639.126 654.122 640.384C656.039 641.583 658.676 642.182 662.032 642.182H663.29ZM743.2 592.832V656.654H726.48V613.686L713.716 641.373H700.232L687.917 613.686V656.654H671.377V592.832H694.569L706.974 620.608L720.817 592.832H743.2Z"
               fill="white"
             />
+          </g>
+
+          <!-- ── Traveling-dot connectors — one pair per connection scene ── -->
+          <!-- Dots animate via CSS offset-path; visibility driven by .connector-active--* on SVG. -->
+          <g class="venn-connectors">
+            <!-- Heart ↔ Kidney -->
+            <g class="venn-connector venn-connector--hk">
+              <path
+                class="venn-connector__track"
+                d="M 368 209 A 525 525 0 0 0 123 638"
+                stroke="url(#venn-grad-hk)"
+                stroke-width="6"
+                stroke-linecap="round"
+                fill="none"
+              />
+              <circle class="venn-connector__dot" cx="0" cy="0" r="22" fill="white" />
+              <circle
+                class="venn-connector__dot venn-connector__dot--b"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+              <circle
+                class="venn-connector__dot venn-connector__dot--return"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+              <circle
+                class="venn-connector__dot venn-connector__dot--return venn-connector__dot--return-b"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+            </g>
+            <!-- Heart ↔ Metabolic -->
+            <g class="venn-connector venn-connector--hm">
+              <path
+                class="venn-connector__track"
+                d="M 921 206 A 525 525 0 0 1 1172 636"
+                stroke="url(#venn-grad-hm)"
+                stroke-width="6"
+                stroke-linecap="round"
+                fill="none"
+              />
+              <circle class="venn-connector__dot" cx="0" cy="0" r="22" fill="white" />
+              <circle
+                class="venn-connector__dot venn-connector__dot--b"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+              <circle
+                class="venn-connector__dot venn-connector__dot--return"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+              <circle
+                class="venn-connector__dot venn-connector__dot--return venn-connector__dot--return-b"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+            </g>
+            <!-- Kidney ↔ Metabolic -->
+            <g class="venn-connector venn-connector--km">
+              <path
+                class="venn-connector__track"
+                d="M 400 1116 A 525 525 0 0 0 896 1117"
+                stroke="url(#venn-grad-km)"
+                stroke-width="6"
+                stroke-linecap="round"
+                fill="none"
+              />
+              <circle class="venn-connector__dot" cx="0" cy="0" r="22" fill="white" />
+              <circle
+                class="venn-connector__dot venn-connector__dot--b"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+              <circle
+                class="venn-connector__dot venn-connector__dot--return"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+              <circle
+                class="venn-connector__dot venn-connector__dot--return venn-connector__dot--return-b"
+                cx="0"
+                cy="0"
+                r="22"
+                fill="white"
+              />
+            </g>
           </g>
         </svg>
       </div>
@@ -1627,6 +1762,100 @@ watch(personaIsSet, (isSet) => {
   transform: scale(1);
   transform-origin: center;
   transform-box: fill-box;
+}
+
+/* ── Traveling-dot connectors ──────────────────── */
+
+/* All connectors hidden by default. */
+.venn-connector {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+
+/* Show only the connector matching the active scene. */
+.connector-active--hk .venn-connector--hk,
+.connector-active--hm .venn-connector--hm,
+.connector-active--km .venn-connector--km {
+  opacity: 1;
+}
+
+/* Track: sparse dashes so it reads as a guide, not a hard line. */
+.venn-connector__track {
+  stroke-dasharray: 10 22;
+  stroke-opacity: 0.28;
+}
+
+/* Dots sit at SVG origin; offset-path positions them along the curve. */
+.venn-connector__dot {
+  offset-distance: 0%;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px white);
+}
+
+/* Per-connector path strings (must match the <path> d= values exactly).
+   Each arc is a 120° segment of the guide circle (r=606, center 648,653). */
+.venn-connector--hk .venn-connector__dot {
+  offset-path: path('M 368 209 A 525 525 0 0 0 123 638');
+}
+.venn-connector--hm .venn-connector__dot {
+  offset-path: path('M 921 206 A 525 525 0 0 1 1172 636');
+}
+.venn-connector--km .venn-connector__dot {
+  offset-path: path('M 400 1116 A 525 525 0 0 0 896 1117');
+}
+
+.connector-active--hk .venn-connector--hk .venn-connector__dot,
+.connector-active--hm .venn-connector--hm .venn-connector__dot,
+.connector-active--km .venn-connector--km .venn-connector__dot {
+  animation: venn-travel-fwd 2.6s ease-in-out infinite;
+}
+
+.connector-active--hk .venn-connector--hk .venn-connector__dot--b,
+.connector-active--hm .venn-connector--hm .venn-connector__dot--b,
+.connector-active--km .venn-connector--km .venn-connector__dot--b {
+  animation-delay: -1.3s;
+}
+
+.connector-active--hk .venn-connector--hk .venn-connector__dot--return,
+.connector-active--hm .venn-connector--hm .venn-connector__dot--return,
+.connector-active--km .venn-connector--km .venn-connector__dot--return {
+  animation: venn-travel-rev 2.6s ease-in-out infinite;
+  animation-delay: 0;
+}
+
+.connector-active--hk .venn-connector--hk .venn-connector__dot--return-b,
+.connector-active--hm .venn-connector--hm .venn-connector__dot--return-b,
+.connector-active--km .venn-connector--km .venn-connector__dot--return-b {
+  animation-delay: -1.3s;
+}
+
+@keyframes venn-travel-fwd {
+  0% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    offset-distance: 50%;
+  }
+}
+
+@keyframes venn-travel-rev {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    offset-distance: 50%;
+  }
 }
 
 /* ── Scene base ────────────────────────────────── */
