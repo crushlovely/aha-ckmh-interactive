@@ -559,18 +559,36 @@ watch(personaIsSet, (isSet) => {
                  Start/end coordinates are external tangent contact points — where a parallel
                  tangent line touches each circle pair on the outside face (not the outermost tips).
                  All six points lie on a circle of r≈525 centered at the Venn circumcenter (648,653). -->
-            <linearGradient id="venn-grad-hk" gradientUnits="userSpaceOnUse"
-              x1="368" y1="209" x2="123" y2="638">
+            <linearGradient
+              id="venn-grad-hk"
+              gradientUnits="userSpaceOnUse"
+              x1="368"
+              y1="209"
+              x2="123"
+              y2="638"
+            >
               <stop offset="0%" stop-color="#880000" />
               <stop offset="100%" stop-color="#317754" />
             </linearGradient>
-            <linearGradient id="venn-grad-hm" gradientUnits="userSpaceOnUse"
-              x1="921" y1="206" x2="1172" y2="636">
+            <linearGradient
+              id="venn-grad-hm"
+              gradientUnits="userSpaceOnUse"
+              x1="921"
+              y1="206"
+              x2="1172"
+              y2="636"
+            >
               <stop offset="0%" stop-color="#880000" />
               <stop offset="100%" stop-color="#0171A4" />
             </linearGradient>
-            <linearGradient id="venn-grad-km" gradientUnits="userSpaceOnUse"
-              x1="400" y1="1116" x2="896" y2="1117">
+            <linearGradient
+              id="venn-grad-km"
+              gradientUnits="userSpaceOnUse"
+              x1="400"
+              y1="1116"
+              x2="896"
+              y2="1117"
+            >
               <stop offset="0%" stop-color="#317754" />
               <stop offset="100%" stop-color="#0171A4" />
             </linearGradient>
@@ -1835,12 +1853,12 @@ watch(personaIsSet, (isSet) => {
     offset-distance: 100%;
     opacity: 0;
   }
-  5% {
+  15% {
     opacity: 0.9;
   }
   100% {
     opacity: 0;
-    offset-distance: 50%;
+    offset-distance: 60%;
   }
 }
 
@@ -1849,12 +1867,12 @@ watch(personaIsSet, (isSet) => {
     offset-distance: 0%;
     opacity: 0;
   }
-  5% {
+  15% {
     opacity: 0.9;
   }
   100% {
     opacity: 0;
-    offset-distance: 50%;
+    offset-distance: 60%;
   }
 }
 
