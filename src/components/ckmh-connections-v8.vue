@@ -1314,13 +1314,6 @@ watch(personaIsSet, (isSet) => {
   </div>
 </template>
 
-<style>
-.l-header,
-.l-footer {
-  display: none !important;
-}
-</style>
-
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300..900;1,300..900&display=swap');
 
