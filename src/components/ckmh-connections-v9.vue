@@ -28,15 +28,22 @@ function openPersonaSwitcher() {
   persona.value = null
 }
 
-function scrollToNextScene() {
-  const currentIdx = SCENE_ORDER.indexOf(activeSceneKey.value)
-  if (currentIdx === -1 || currentIdx >= SCENE_ORDER.length - 1) return
+function scrollToScene(index) {
   if (!ckmhEl.value) return
+  const clamped = Math.max(0, Math.min(SCENE_ORDER.length - 1, index))
   const ckmhTop = ckmhEl.value.getBoundingClientRect().top + window.scrollY
   window.scrollTo({
-    top: ckmhTop + (currentIdx + 1) * window.innerHeight,
+    top: ckmhTop + clamped * window.innerHeight,
     behavior: 'smooth',
   })
+}
+
+function scrollToNextScene() {
+  scrollToScene(SCENE_ORDER.indexOf(activeSceneKey.value) + 1)
+}
+
+function scrollToPrevScene() {
+  scrollToScene(SCENE_ORDER.indexOf(activeSceneKey.value) - 1)
 }
 
 const welcomeForPersona = computed(
@@ -530,9 +537,15 @@ watch(personaIsSet, (isSet) => {
           <span class="ckmh-persona-switch__change">change</span>
         </button>
 
-        <!-- Scene progress dots — wayfinding indicator at bottom of viewport.
-           Echoes the AHA flyer's dotted-pattern motif. -->
+        <!-- Scene progress nav — prev/dot/next carousel controls -->
         <nav class="ckmh-progress" aria-label="Progress through the experience">
+          <button
+            type="button"
+            class="ckmh-progress__arrow ckmh-progress__arrow--prev"
+            :disabled="sceneIndex === 0"
+            aria-label="Previous scene"
+            @click="scrollToPrevScene"
+          >‹</button>
           <ol class="ckmh-progress__list">
             <li
               v-for="(key, j) in SCENE_ORDER"
@@ -542,8 +555,23 @@ watch(personaIsSet, (isSet) => {
                 'is-current': j === sceneIndex,
                 'is-visited': j < sceneIndex,
               }"
-            ></li>
+            >
+              <button
+                type="button"
+                class="ckmh-progress__dot-btn"
+                :aria-label="`Go to scene ${j + 1}`"
+                :aria-current="j === sceneIndex ? 'step' : undefined"
+                @click="scrollToScene(j)"
+              ></button>
+            </li>
           </ol>
+          <button
+            type="button"
+            class="ckmh-progress__arrow ckmh-progress__arrow--next"
+            :disabled="sceneIndex === SCENE_ORDER.length - 1"
+            aria-label="Next scene"
+            @click="scrollToNextScene"
+          >›</button>
         </nav>
 
         <!-- Color backdrop — soft multi-toned wash using all three brand
@@ -2695,9 +2723,8 @@ watch(personaIsSet, (isSet) => {
   }
 }
 
-/* ── Visual flair: dot patterns ───────────────────
-   Two related additions echoing the AHA flyer's dotted motif:
-   1. ckmh-progress: a bottom-fixed row of 10 dots showing journey progress.
+/* ── Progress nav (carousel-style) ────────────────
+   Prev arrow · dot buttons · next arrow
    2. ckmh-stat-dots: a row of 10 dots used to visualize the "9 in 10" stat. */
 
 .ckmh-progress {
@@ -2706,7 +2733,40 @@ watch(personaIsSet, (isSet) => {
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
-  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ckmh-progress__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-faint);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 200ms ease,
+    background 200ms ease,
+    border-color 200ms ease;
+  padding: 0;
+}
+
+.ckmh-progress__arrow:hover:not(:disabled) {
+  opacity: 1;
+  background: var(--ink-faint);
+}
+
+.ckmh-progress__arrow:disabled {
+  opacity: 0.2;
+  cursor: default;
 }
 
 .ckmh-progress__list {
@@ -2722,27 +2782,53 @@ watch(personaIsSet, (isSet) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: transparent;
+  transition:
+    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ckmh-progress__dot-btn {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   border: 1px solid var(--ink-faint);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
   opacity: 0.55;
+  /* Enlarge the tap target without affecting layout */
+  position: relative;
   transition:
     background 350ms ease,
     border-color 350ms ease,
-    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1),
     opacity 350ms ease;
 }
 
-.ckmh-progress__dot.is-visited {
+.ckmh-progress__dot-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.ckmh-progress__dot-btn:hover {
+  opacity: 1;
+  border-color: var(--ink);
+}
+
+.ckmh-progress__dot.is-visited .ckmh-progress__dot-btn {
   background: var(--ink-faint);
   border-color: var(--ink-faint);
   opacity: 0.55;
 }
 
 .ckmh-progress__dot.is-current {
+  transform: scale(1.5);
+}
+
+.ckmh-progress__dot.is-current .ckmh-progress__dot-btn {
   background: var(--accent);
   border-color: var(--accent);
   opacity: 1;
-  transform: scale(1.5);
 }
 
 /* Color backdrop wash — three soft radial gradients using the heart, kidney,
