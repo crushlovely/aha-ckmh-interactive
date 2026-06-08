@@ -404,9 +404,44 @@ function setupSceneObserver() {
   window.addEventListener('scroll', scrollHandler, { passive: true })
 }
 
+let wheelGuard = null
+
+function lockScroll() {
+  document.documentElement.style.overflow = 'hidden'
+  document.body.style.overflow = 'hidden'
+  // Belt-and-suspenders: block wheel/touch events on the component itself
+  // in case the page has a scroll container other than body.
+  if (ckmhEl.value && !wheelGuard) {
+    wheelGuard = (e) => e.preventDefault()
+    ckmhEl.value.addEventListener('wheel', wheelGuard, { passive: false })
+    ckmhEl.value.addEventListener('touchmove', wheelGuard, { passive: false })
+  }
+}
+
+function unlockScroll() {
+  document.documentElement.style.overflow = ''
+  document.body.style.overflow = ''
+  if (ckmhEl.value && wheelGuard) {
+    ckmhEl.value.removeEventListener('wheel', wheelGuard)
+    ckmhEl.value.removeEventListener('touchmove', wheelGuard)
+    wheelGuard = null
+  }
+}
+
+function scrollToCkmhTop() {
+  if (!ckmhEl.value) return
+  const ckmhTop = ckmhEl.value.getBoundingClientRect().top + window.scrollY
+  window.scrollTo({ top: ckmhTop, behavior: 'instant' })
+}
+
 onMounted(() => {
   const saved = readPersonaCookie()
-  if (saved) persona.value = saved
+  if (saved) {
+    persona.value = saved
+  } else {
+    // Selector is visible on first load — prevent scrolling past it
+    nextTick(() => lockScroll())
+  }
 
   // Defer setup to nextTick + RAF so Vue has rendered and layout has settled
   nextTick(() => {
@@ -415,6 +450,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  unlockScroll()
   if (scrollHandler) {
     window.removeEventListener('scroll', scrollHandler)
     scrollHandler = null
@@ -424,9 +460,17 @@ onBeforeUnmount(() => {
 // Re-run setup when persona is set (the experience div becomes visible only then)
 watch(personaIsSet, (isSet) => {
   if (isSet) {
+    unlockScroll()
+    // Snap to scene 0 regardless of how far the user may have scrolled
+    // while the selector was open.
+    scrollToCkmhTop()
     nextTick(() => {
       requestAnimationFrame(() => setupSceneObserver())
     })
+  } else {
+    // Selector re-opened via persona switcher — scroll to top, then lock
+    scrollToCkmhTop()
+    nextTick(() => lockScroll())
   }
 })
 </script>
@@ -1388,9 +1432,16 @@ watch(personaIsSet, (isSet) => {
   --accent-hover: #9c0c1a;
 
   /* Tall scroll-height provider. The visual stage (.ckmh-inner) is sticky
-     inside this element. --ckmh-scene-count is set via inline style from JS. */
+     inside this element. --ckmh-scene-count is set via inline style from JS.
+     Before a persona is chosen, collapse to a single viewport so there is
+     nothing to scroll to — the selector overlay is all that exists. */
   position: relative;
   height: calc(var(--ckmh-scene-count, 18) * 100vh);
+}
+
+.ckmh:not([data-persona]) {
+  height: 100vh;
+  height: 100svh;
 
   background: var(--paper);
   color: var(--ink);
@@ -1431,7 +1482,6 @@ watch(personaIsSet, (isSet) => {
   letter-spacing: -0.02em;
   margin: 0 0 1.5rem;
   color: var(--ink);
-  max-width: 18ch;
 }
 
 .ckmh-body {
@@ -1441,7 +1491,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.6;
   margin: 0 0 1rem;
   color: var(--ink-soft);
-  max-width: 36ch;
 }
 
 .ckmh-welcome {
@@ -1451,7 +1500,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.45;
   color: var(--ink);
   margin: 0 0 1rem;
-  max-width: 28ch;
   border-left: 3px solid var(--accent);
   padding-left: 0.85rem;
 }
@@ -1469,7 +1517,7 @@ watch(personaIsSet, (isSet) => {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-faint);
-  margin: 4rem 0 0;
+  margin: 4rem 0 0 auto;
   transition: color 250ms ease;
 }
 
@@ -1515,7 +1563,6 @@ watch(personaIsSet, (isSet) => {
   letter-spacing: -0.025em;
   margin: 0 0 1rem;
   color: var(--ink);
-  max-width: 14ch;
 }
 
 .ckmh-selector__body {
@@ -1525,7 +1572,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.55;
   color: var(--ink-soft);
   margin: 0 0 1.75rem;
-  max-width: 36ch;
 }
 
 .ckmh-selector__options {
@@ -1883,7 +1929,7 @@ watch(personaIsSet, (isSet) => {
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 36rem;
+  max-width: 50vw;
   padding: clamp(1.25rem, 4vh, 2.5rem) clamp(1.25rem, 5vw, 2.5rem) clamp(2.5rem, 6vh, 4rem);
   pointer-events: none;
   z-index: 2;
@@ -1908,18 +1954,6 @@ watch(personaIsSet, (isSet) => {
 /* cta — Venn at scale 1.0 sits in the top 55 svh.
    Base rule already provides position:absolute; bottom:0 — the text
    anchors naturally into the lower zone with no extra override needed. */
-
-/* Connection scenes (5–7) — sized narrower for headline focus */
-.ckmh-scene__inner--connection {
-  max-width: 38rem;
-}
-
-/* Scene 4.5 — Venn intro: hero moment for the Venn diagram.
-   With the split-pane stage, the saturated Venn fills the top zone
-   and the copy fills the bottom zone — they no longer compete. */
-.ckmh-scene__inner--venn-intro {
-  max-width: 38rem;
-}
 
 /* ── Stagecraft: every scene's text content is choreographed ────
    Copy enters AFTER the Venn has substantially morphed (~700ms),
@@ -2061,7 +2095,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.4;
   color: var(--ink);
   margin: 0 0 1.25rem;
-  max-width: 28ch;
   animation: ckmh-rise 700ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
   animation-delay: 200ms;
 }
@@ -2073,7 +2106,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.6;
   color: var(--ink-soft);
   margin: 0 0 3rem;
-  max-width: 32ch;
   animation: ckmh-rise 700ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
   animation-delay: 320ms;
 }
@@ -2124,7 +2156,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.5;
   color: var(--ink);
   margin: 3rem 0 0;
-  max-width: 32ch;
   border-left: 3px solid var(--accent);
   padding-left: 1rem;
   animation: ckmh-rise 600ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
@@ -2146,25 +2177,14 @@ watch(personaIsSet, (isSet) => {
   transform: translateY(-8px);
 }
 
-/* ── Scene 8: shift ───────────────────────────── */
-.ckmh-scene--shift .ckmh-scene__inner {
-  /* Inner is fixed at viewport bottom; nothing scene-specific needed. */
-}
-
-.ckmh-scene__inner--shift {
-  max-width: 38rem;
-}
-
 .ckmh-shift__messages {
-  position: relative;
+  display: grid;
   width: 100%;
-  min-height: 11rem;
   margin: 2.5rem 0 0;
 }
 
 .ckmh-shift__message {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
   font-family: inherit;
   font-size: clamp(1.05rem, 2.6vw, 1.18rem);
   line-height: 1.6;
@@ -2173,7 +2193,6 @@ watch(personaIsSet, (isSet) => {
   border-left: 3px solid var(--rule);
   opacity: 0;
   transform: translateY(8px);
-  max-width: 36ch;
   transition:
     opacity 0.6s ease,
     transform 0.6s ease;
@@ -2187,11 +2206,6 @@ watch(personaIsSet, (isSet) => {
   color: var(--ink);
   font-weight: 500;
   border-left-color: var(--accent);
-}
-
-/* ── Scenes 8a–8f: CKM Syndrome Stages ───────── */
-.ckmh-scene__inner--ckm-stage {
-  max-width: 38rem;
 }
 
 .ckmh-stage__what-helps {
@@ -2212,7 +2226,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.5;
   color: var(--ink);
   margin: 2rem 0 0;
-  max-width: 32ch;
   border-left: 3px solid var(--accent);
   padding-left: 0.85rem;
 }
@@ -2220,10 +2233,6 @@ watch(personaIsSet, (isSet) => {
 /* ── Scene 9: Take Action ─────────────────────── */
 .ckmh-scene--take-action .ckmh-scene__inner {
   margin-top: clamp(2rem, 7vh, 4rem);
-}
-
-.ckmh-scene__inner--take-action {
-  max-width: 36rem;
 }
 
 /* ── Habit grid ── */
@@ -2635,21 +2644,8 @@ watch(personaIsSet, (isSet) => {
     right: 50vw;
     bottom: auto;
     transform: translateY(-50%);
-    width: auto;
-    max-width: none;
-    padding: 0 clamp(2rem, 4vw, 4rem) 0 clamp(3rem, 6vw, 6rem);
-  }
-
-  /* Inner content stays at a comfortable text measure within the pane,
-     anchored toward the right edge of the left pane so it sits closer
-     to the Venn. */
-  .ckmh-scene__inner > * {
-    max-width: 38rem;
-    margin-left: auto;
-  }
-  .ckmh-scene__inner > p,
-  .ckmh-scene__inner > a {
-    margin-left: 0;
+    width: 50vw;
+    padding: 0 0 0 max(30px, calc(50vw - 645px));
   }
 
   /* takeAction — Venn is hidden; full viewport is available.
