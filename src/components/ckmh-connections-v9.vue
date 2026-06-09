@@ -28,15 +28,23 @@ function openPersonaSwitcher() {
   persona.value = null
 }
 
-function scrollToNextScene() {
-  const currentIdx = SCENE_ORDER.indexOf(activeSceneKey.value)
-  if (currentIdx === -1 || currentIdx >= SCENE_ORDER.length - 1) return
+function scrollToScene(index) {
   if (!ckmhEl.value) return
+  const clamped = Math.max(0, Math.min(SCENE_ORDER.length - 1, index))
   const ckmhTop = ckmhEl.value.getBoundingClientRect().top + window.scrollY
+  nextSceneFocusKey = SCENE_ORDER[clamped]
   window.scrollTo({
-    top: ckmhTop + (currentIdx + 1) * window.innerHeight,
+    top: ckmhTop + clamped * window.innerHeight,
     behavior: 'smooth',
   })
+}
+
+function scrollToNextScene() {
+  scrollToScene(SCENE_ORDER.indexOf(activeSceneKey.value) + 1)
+}
+
+function scrollToPrevScene() {
+  scrollToScene(SCENE_ORDER.indexOf(activeSceneKey.value) - 1)
 }
 
 const welcomeForPersona = computed(
@@ -362,6 +370,63 @@ function playShift() {
 
 // Root element ref — used to calculate scroll progress within the component.
 const ckmhEl = ref(null)
+// Selector dialog ref — for focus management.
+const selectorEl = ref(null)
+// Tracks the scene key that should receive focus after programmatic navigation.
+let nextSceneFocusKey = null
+
+// Map scene key → its section ref element.
+function getSceneEl(key) {
+  const map = {
+    oneBody: oneBodyScene,
+    teammates: teammatesScene,
+    guess: guessScene,
+    guessStats: guessStatsScene,
+    vennIntro: vennIntroScene,
+    hk: hkScene,
+    hm: hmScene,
+    km: kmScene,
+    shift: shiftScene,
+    ckmStagesIntro: ckmStagesIntroScene,
+    ckmStage0: ckmStage0Scene,
+    ckmStage1: ckmStage1Scene,
+    ckmStage2: ckmStage2Scene,
+    ckmStage3: ckmStage3Scene,
+    ckmStage4: ckmStage4Scene,
+    takeAction: takeActionScene,
+    cta: ctaScene,
+  }
+  return map[key]?.value ?? null
+}
+
+// Move focus to the h2 heading of a scene for screen-reader navigation.
+// Adds tabindex="-1" temporarily (cleaned up on blur).
+function focusSceneHeading(key) {
+  const el = getSceneEl(key)
+  if (!el) return
+  const heading = el.querySelector('h2, h1')
+  if (!heading) return
+  heading.setAttribute('tabindex', '-1')
+  heading.focus({ preventScroll: true })
+  heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true })
+}
+
+// Focus trap for the selector dialog. Keeps Tab/Shift+Tab within the dialog.
+function handleSelectorKeydown(e) {
+  if (e.key !== 'Tab') return
+  const focusableQuery = 'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+  const focusable = [...(selectorEl.value?.querySelectorAll(focusableQuery) ?? [])]
+  if (!focusable.length) return
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
 
 // Scroll-position-to-scene-key mapping.
 // Math-based: divides scroll progress within .ckmh by window.innerHeight to
@@ -387,6 +452,10 @@ function onScroll() {
     activeSceneKey.value = key
     applyVennState(key)
     if (key === 'shift') playShift()
+    if (nextSceneFocusKey === key) {
+      nextSceneFocusKey = null
+      nextTick(() => focusSceneHeading(key))
+    }
   }
 }
 
@@ -404,9 +473,49 @@ function setupSceneObserver() {
   window.addEventListener('scroll', scrollHandler, { passive: true })
 }
 
+let wheelGuard = null
+
+function lockScroll() {
+  document.documentElement.style.overflow = 'hidden'
+  document.body.style.overflow = 'hidden'
+  // Belt-and-suspenders: block wheel/touch events on the component itself
+  // in case the page has a scroll container other than body.
+  if (ckmhEl.value && !wheelGuard) {
+    wheelGuard = (e) => e.preventDefault()
+    ckmhEl.value.addEventListener('wheel', wheelGuard, { passive: false })
+    ckmhEl.value.addEventListener('touchmove', wheelGuard, { passive: false })
+  }
+}
+
+function unlockScroll() {
+  document.documentElement.style.overflow = ''
+  document.body.style.overflow = ''
+  if (ckmhEl.value && wheelGuard) {
+    ckmhEl.value.removeEventListener('wheel', wheelGuard)
+    ckmhEl.value.removeEventListener('touchmove', wheelGuard)
+    wheelGuard = null
+  }
+}
+
+function scrollToCkmhTop() {
+  if (!ckmhEl.value) return
+  const ckmhTop = ckmhEl.value.getBoundingClientRect().top + window.scrollY
+  window.scrollTo({ top: ckmhTop, behavior: 'instant' })
+}
+
 onMounted(() => {
   const saved = readPersonaCookie()
-  if (saved) persona.value = saved
+  if (saved) {
+    persona.value = saved
+  } else {
+    // Selector is visible on first load — prevent scrolling past it and focus first option
+    nextTick(() => {
+      lockScroll()
+      requestAnimationFrame(() => {
+        selectorEl.value?.querySelector('.ckmh-selector__option')?.focus()
+      })
+    })
+  }
 
   // Defer setup to nextTick + RAF so Vue has rendered and layout has settled
   nextTick(() => {
@@ -415,6 +524,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  unlockScroll()
   if (scrollHandler) {
     window.removeEventListener('scroll', scrollHandler)
     scrollHandler = null
@@ -424,8 +534,25 @@ onBeforeUnmount(() => {
 // Re-run setup when persona is set (the experience div becomes visible only then)
 watch(personaIsSet, (isSet) => {
   if (isSet) {
+    unlockScroll()
+    // Snap to scene 0 regardless of how far the user may have scrolled
+    // while the selector was open.
+    scrollToCkmhTop()
     nextTick(() => {
-      requestAnimationFrame(() => setupSceneObserver())
+      requestAnimationFrame(() => {
+        setupSceneObserver()
+        // Move focus into the experience so keyboard/SR users land at scene 1
+        focusSceneHeading('oneBody')
+      })
+    })
+  } else {
+    // Selector re-opened via persona switcher — scroll to top, then lock and focus
+    scrollToCkmhTop()
+    nextTick(() => {
+      lockScroll()
+      requestAnimationFrame(() => {
+        selectorEl.value?.querySelector('.ckmh-selector__option')?.focus()
+      })
     })
   }
 })
@@ -446,10 +573,12 @@ watch(personaIsSet, (isSet) => {
       <Transition name="ckmh-selector-fade">
         <div
           v-if="!personaIsSet"
+          ref="selectorEl"
           class="ckmh-selector"
           role="dialog"
           aria-labelledby="ckmh-selector-headline"
           aria-modal="true"
+          @keydown="handleSelectorKeydown"
         >
           <div class="ckmh-selector__inner">
             <p class="ckmh-overline">{{ content.whoAreYou.overline }}</p>
@@ -485,22 +614,6 @@ watch(personaIsSet, (isSet) => {
           </span>
           <span class="ckmh-persona-switch__change">change</span>
         </button>
-
-        <!-- Scene progress dots — wayfinding indicator at bottom of viewport.
-           Echoes the AHA flyer's dotted-pattern motif. -->
-        <nav class="ckmh-progress" aria-label="Progress through the experience">
-          <ol class="ckmh-progress__list">
-            <li
-              v-for="(key, j) in SCENE_ORDER"
-              :key="key"
-              class="ckmh-progress__dot"
-              :class="{
-                'is-current': j === sceneIndex,
-                'is-visited': j < sceneIndex,
-              }"
-            ></li>
-          </ol>
-        </nav>
 
         <!-- Color backdrop — soft multi-toned wash using all three brand
            colors at very low saturation. Fades in only on the opening
@@ -935,6 +1048,7 @@ watch(personaIsSet, (isSet) => {
           ref="oneBodyScene"
           class="ckmh-scene ckmh-scene--one-body"
           :class="{ 'is-active': activeSceneKey === 'oneBody' }"
+          :inert="activeSceneKey !== 'oneBody'"
         >
           <div class="ckmh-scene__inner">
             <p class="ckmh-overline">{{ content.oneBody.overline }}</p>
@@ -950,6 +1064,7 @@ watch(personaIsSet, (isSet) => {
           ref="teammatesScene"
           class="ckmh-scene ckmh-scene--three-teammates"
           :class="{ 'is-active': activeSceneKey === 'teammates' }"
+          :inert="activeSceneKey !== 'teammates'"
         >
           <div class="ckmh-scene__inner">
             <p class="ckmh-overline">{{ content.threeTeammates.overline }}</p>
@@ -1004,6 +1119,7 @@ watch(personaIsSet, (isSet) => {
             'is-revealed': revealed,
             'is-active': activeSceneKey === 'guess',
           }"
+          :inert="activeSceneKey !== 'guess'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--guess">
             <Transition name="ckmh-guess-swap" mode="out-in">
@@ -1062,6 +1178,7 @@ watch(personaIsSet, (isSet) => {
           ref="guessStatsScene"
           class="ckmh-scene ckmh-scene--guess-stats"
           :class="{ 'is-active': activeSceneKey === 'guessStats' }"
+          :inert="activeSceneKey !== 'guessStats'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--guess-stats">
             <div class="ckmh-guess-stats">
@@ -1089,6 +1206,7 @@ watch(personaIsSet, (isSet) => {
           ref="vennIntroScene"
           class="ckmh-scene ckmh-scene--venn-intro"
           :class="{ 'is-active': activeSceneKey === 'vennIntro' }"
+          :inert="activeSceneKey !== 'vennIntro'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--venn-intro">
             <p class="ckmh-overline">{{ content.vennIntro.overline }}</p>
@@ -1104,6 +1222,7 @@ watch(personaIsSet, (isSet) => {
           class="ckmh-scene ckmh-scene--connection"
           data-region="hk"
           :class="{ 'is-active': activeSceneKey === 'hk' }"
+          :inert="activeSceneKey !== 'hk'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--connection">
             <p class="ckmh-overline">{{ content.connections[0].overline }}</p>
@@ -1118,6 +1237,7 @@ watch(personaIsSet, (isSet) => {
           class="ckmh-scene ckmh-scene--connection"
           data-region="hm"
           :class="{ 'is-active': activeSceneKey === 'hm' }"
+          :inert="activeSceneKey !== 'hm'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--connection">
             <p class="ckmh-overline">{{ content.connections[1].overline }}</p>
@@ -1132,6 +1252,7 @@ watch(personaIsSet, (isSet) => {
           class="ckmh-scene ckmh-scene--connection"
           data-region="km"
           :class="{ 'is-active': activeSceneKey === 'km' }"
+          :inert="activeSceneKey !== 'km'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--connection">
             <p class="ckmh-overline">{{ content.connections[2].overline }}</p>
@@ -1146,6 +1267,7 @@ watch(personaIsSet, (isSet) => {
           ref="shiftScene"
           class="ckmh-scene ckmh-scene--shift"
           :class="{ 'is-active': activeSceneKey === 'shift' }"
+          :inert="activeSceneKey !== 'shift'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--shift">
             <p class="ckmh-overline">{{ content.shift.overline }}</p>
@@ -1179,6 +1301,7 @@ watch(personaIsSet, (isSet) => {
           ref="ckmStagesIntroScene"
           class="ckmh-scene ckmh-scene--ckm-stage"
           :class="{ 'is-active': activeSceneKey === 'ckmStagesIntro' }"
+          :inert="activeSceneKey !== 'ckmStagesIntro'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--ckm-stage">
             <p class="ckmh-overline">{{ content.ckmStages.intro.overline }}</p>
@@ -1192,6 +1315,7 @@ watch(personaIsSet, (isSet) => {
           ref="ckmStage0Scene"
           class="ckmh-scene ckmh-scene--ckm-stage"
           :class="{ 'is-active': activeSceneKey === 'ckmStage0' }"
+          :inert="activeSceneKey !== 'ckmStage0'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--ckm-stage">
             <p class="ckmh-overline">{{ content.ckmStages.stages[0].overline }}</p>
@@ -1206,6 +1330,7 @@ watch(personaIsSet, (isSet) => {
           ref="ckmStage1Scene"
           class="ckmh-scene ckmh-scene--ckm-stage"
           :class="{ 'is-active': activeSceneKey === 'ckmStage1' }"
+          :inert="activeSceneKey !== 'ckmStage1'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--ckm-stage">
             <p class="ckmh-overline">{{ content.ckmStages.stages[1].overline }}</p>
@@ -1220,6 +1345,7 @@ watch(personaIsSet, (isSet) => {
           ref="ckmStage2Scene"
           class="ckmh-scene ckmh-scene--ckm-stage"
           :class="{ 'is-active': activeSceneKey === 'ckmStage2' }"
+          :inert="activeSceneKey !== 'ckmStage2'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--ckm-stage">
             <p class="ckmh-overline">{{ content.ckmStages.stages[2].overline }}</p>
@@ -1234,6 +1360,7 @@ watch(personaIsSet, (isSet) => {
           ref="ckmStage3Scene"
           class="ckmh-scene ckmh-scene--ckm-stage"
           :class="{ 'is-active': activeSceneKey === 'ckmStage3' }"
+          :inert="activeSceneKey !== 'ckmStage3'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--ckm-stage">
             <p class="ckmh-overline">{{ content.ckmStages.stages[3].overline }}</p>
@@ -1248,6 +1375,7 @@ watch(personaIsSet, (isSet) => {
           ref="ckmStage4Scene"
           class="ckmh-scene ckmh-scene--ckm-stage"
           :class="{ 'is-active': activeSceneKey === 'ckmStage4' }"
+          :inert="activeSceneKey !== 'ckmStage4'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--ckm-stage">
             <p class="ckmh-overline">{{ content.ckmStages.stages[4].overline }}</p>
@@ -1264,6 +1392,7 @@ watch(personaIsSet, (isSet) => {
           ref="takeActionScene"
           class="ckmh-scene ckmh-scene--take-action"
           :class="{ 'is-active': activeSceneKey === 'takeAction' }"
+          :inert="activeSceneKey !== 'takeAction'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--take-action">
             <p class="ckmh-overline">{{ content.takeAction.overline }}</p>
@@ -1324,6 +1453,7 @@ watch(personaIsSet, (isSet) => {
           ref="ctaScene"
           class="ckmh-scene ckmh-scene--cta"
           :class="{ 'is-active': activeSceneKey === 'cta' }"
+          :inert="activeSceneKey !== 'cta'"
         >
           <div class="ckmh-scene__inner ckmh-scene__inner--cta">
             <p class="ckmh-overline ckmh-overline--accent">{{ content.cta.overline }}</p>
@@ -1355,7 +1485,7 @@ watch(personaIsSet, (isSet) => {
         </section>
 
         <!-- Stub: end of ckmh narrative (kept as a final scene for spacing) -->
-        <section ref="stubScene" class="ckmh-scene ckmh-scene--stub">
+        <section ref="stubScene" class="ckmh-scene ckmh-scene--stub" aria-hidden="true" inert>
           <div class="ckmh-scene__inner">
             <p class="ckmh-overline">Scaffold</p>
             <h2 class="ckmh-headline">End of /ckmh narrative</h2>
@@ -1365,6 +1495,44 @@ watch(personaIsSet, (isSet) => {
             </p>
           </div>
         </section>
+
+        <!-- Scene progress nav — after all scenes so keyboard focus flows:
+             scene content → progress nav (not: progress nav → scene content). -->
+        <nav class="ckmh-progress" aria-label="Progress through the experience">
+          <button
+            type="button"
+            class="ckmh-progress__arrow ckmh-progress__arrow--prev"
+            :disabled="sceneIndex === 0"
+            aria-label="Previous scene"
+            @click="scrollToPrevScene"
+          >‹</button>
+          <ol class="ckmh-progress__list">
+            <li
+              v-for="(key, j) in SCENE_ORDER"
+              :key="key"
+              class="ckmh-progress__dot"
+              :class="{
+                'is-current': j === sceneIndex,
+                'is-visited': j < sceneIndex,
+              }"
+            >
+              <button
+                type="button"
+                class="ckmh-progress__dot-btn"
+                :aria-label="`Go to scene ${j + 1}`"
+                :aria-current="j === sceneIndex ? 'step' : undefined"
+                @click="scrollToScene(j)"
+              ></button>
+            </li>
+          </ol>
+          <button
+            type="button"
+            class="ckmh-progress__arrow ckmh-progress__arrow--next"
+            :disabled="sceneIndex === SCENE_ORDER.length - 1"
+            aria-label="Next scene"
+            @click="scrollToNextScene"
+          >›</button>
+        </nav>
       </div>
     </div>
     <!-- /.ckmh-inner -->
@@ -1379,7 +1547,7 @@ watch(personaIsSet, (isSet) => {
   --paper-alt: #f7f5f1;
   --ink: #2d2d2d;
   --ink-soft: #555;
-  --ink-faint: #888;
+  --ink-faint: #767676;
   --rule: #e0dcd4;
   --heart: #c10e21;
   --kidney: #0a5c8a;
@@ -1388,9 +1556,16 @@ watch(personaIsSet, (isSet) => {
   --accent-hover: #9c0c1a;
 
   /* Tall scroll-height provider. The visual stage (.ckmh-inner) is sticky
-     inside this element. --ckmh-scene-count is set via inline style from JS. */
+     inside this element. --ckmh-scene-count is set via inline style from JS.
+     Before a persona is chosen, collapse to a single viewport so there is
+     nothing to scroll to — the selector overlay is all that exists. */
   position: relative;
   height: calc(var(--ckmh-scene-count, 18) * 100vh);
+}
+
+.ckmh:not([data-persona]) {
+  height: 100vh;
+  height: 100svh;
 
   background: var(--paper);
   color: var(--ink);
@@ -1431,7 +1606,6 @@ watch(personaIsSet, (isSet) => {
   letter-spacing: -0.02em;
   margin: 0 0 1.5rem;
   color: var(--ink);
-  max-width: 18ch;
 }
 
 .ckmh-body {
@@ -1441,7 +1615,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.6;
   margin: 0 0 1rem;
   color: var(--ink-soft);
-  max-width: 36ch;
 }
 
 .ckmh-welcome {
@@ -1451,7 +1624,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.45;
   color: var(--ink);
   margin: 0 0 1rem;
-  max-width: 28ch;
   border-left: 3px solid var(--accent);
   padding-left: 0.85rem;
 }
@@ -1469,7 +1641,7 @@ watch(personaIsSet, (isSet) => {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-faint);
-  margin: 4rem 0 0;
+  margin: 4rem 0 0 auto;
   transition: color 250ms ease;
 }
 
@@ -1479,7 +1651,7 @@ watch(personaIsSet, (isSet) => {
   outline: none;
 }
 .ckmh-cue:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 6px;
   border-radius: 3px;
 }
@@ -1515,7 +1687,6 @@ watch(personaIsSet, (isSet) => {
   letter-spacing: -0.025em;
   margin: 0 0 1rem;
   color: var(--ink);
-  max-width: 14ch;
 }
 
 .ckmh-selector__body {
@@ -1525,7 +1696,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.55;
   color: var(--ink-soft);
   margin: 0 0 1.75rem;
-  max-width: 36ch;
 }
 
 .ckmh-selector__options {
@@ -1571,9 +1741,10 @@ watch(personaIsSet, (isSet) => {
 }
 
 .ckmh-selector__option:focus-visible {
-  outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(193, 14, 33, 0.18);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .ckmh-selector__option-label {
@@ -1652,12 +1823,18 @@ watch(personaIsSet, (isSet) => {
     color 200ms ease;
 }
 
-.ckmh-persona-switch:hover,
+.ckmh-persona-switch:hover {
+  opacity: 1;
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
 .ckmh-persona-switch:focus-visible {
   opacity: 1;
   border-color: var(--accent);
   color: var(--ink);
-  outline: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .ckmh-persona-switch::before {
@@ -1883,7 +2060,7 @@ watch(personaIsSet, (isSet) => {
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 36rem;
+  max-width: 50vw;
   padding: clamp(1.25rem, 4vh, 2.5rem) clamp(1.25rem, 5vw, 2.5rem) clamp(2.5rem, 6vh, 4rem);
   pointer-events: none;
   z-index: 2;
@@ -1908,18 +2085,6 @@ watch(personaIsSet, (isSet) => {
 /* cta — Venn at scale 1.0 sits in the top 55 svh.
    Base rule already provides position:absolute; bottom:0 — the text
    anchors naturally into the lower zone with no extra override needed. */
-
-/* Connection scenes (5–7) — sized narrower for headline focus */
-.ckmh-scene__inner--connection {
-  max-width: 38rem;
-}
-
-/* Scene 4.5 — Venn intro: hero moment for the Venn diagram.
-   With the split-pane stage, the saturated Venn fills the top zone
-   and the copy fills the bottom zone — they no longer compete. */
-.ckmh-scene__inner--venn-intro {
-  max-width: 38rem;
-}
 
 /* ── Stagecraft: every scene's text content is choreographed ────
    Copy enters AFTER the Venn has substantially morphed (~700ms),
@@ -2037,8 +2202,9 @@ watch(personaIsSet, (isSet) => {
 }
 
 .ckmh-reveal-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(193, 14, 33, 0.28);
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 6px 18px rgba(193, 14, 33, 0.22);
 }
 
 .ckmh-guess__big-stat {
@@ -2061,7 +2227,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.4;
   color: var(--ink);
   margin: 0 0 1.25rem;
-  max-width: 28ch;
   animation: ckmh-rise 700ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
   animation-delay: 200ms;
 }
@@ -2073,7 +2238,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.6;
   color: var(--ink-soft);
   margin: 0 0 3rem;
-  max-width: 32ch;
   animation: ckmh-rise 700ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
   animation-delay: 320ms;
 }
@@ -2124,7 +2288,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.5;
   color: var(--ink);
   margin: 3rem 0 0;
-  max-width: 32ch;
   border-left: 3px solid var(--accent);
   padding-left: 1rem;
   animation: ckmh-rise 600ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
@@ -2146,25 +2309,14 @@ watch(personaIsSet, (isSet) => {
   transform: translateY(-8px);
 }
 
-/* ── Scene 8: shift ───────────────────────────── */
-.ckmh-scene--shift .ckmh-scene__inner {
-  /* Inner is fixed at viewport bottom; nothing scene-specific needed. */
-}
-
-.ckmh-scene__inner--shift {
-  max-width: 38rem;
-}
-
 .ckmh-shift__messages {
-  position: relative;
+  display: grid;
   width: 100%;
-  min-height: 11rem;
   margin: 2.5rem 0 0;
 }
 
 .ckmh-shift__message {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
   font-family: inherit;
   font-size: clamp(1.05rem, 2.6vw, 1.18rem);
   line-height: 1.6;
@@ -2173,7 +2325,6 @@ watch(personaIsSet, (isSet) => {
   border-left: 3px solid var(--rule);
   opacity: 0;
   transform: translateY(8px);
-  max-width: 36ch;
   transition:
     opacity 0.6s ease,
     transform 0.6s ease;
@@ -2187,11 +2338,6 @@ watch(personaIsSet, (isSet) => {
   color: var(--ink);
   font-weight: 500;
   border-left-color: var(--accent);
-}
-
-/* ── Scenes 8a–8f: CKM Syndrome Stages ───────── */
-.ckmh-scene__inner--ckm-stage {
-  max-width: 38rem;
 }
 
 .ckmh-stage__what-helps {
@@ -2212,7 +2358,6 @@ watch(personaIsSet, (isSet) => {
   line-height: 1.5;
   color: var(--ink);
   margin: 2rem 0 0;
-  max-width: 32ch;
   border-left: 3px solid var(--accent);
   padding-left: 0.85rem;
 }
@@ -2220,10 +2365,6 @@ watch(personaIsSet, (isSet) => {
 /* ── Scene 9: Take Action ─────────────────────── */
 .ckmh-scene--take-action .ckmh-scene__inner {
   margin-top: clamp(2rem, 7vh, 4rem);
-}
-
-.ckmh-scene__inner--take-action {
-  max-width: 36rem;
 }
 
 /* ── Habit grid ── */
@@ -2356,6 +2497,13 @@ watch(personaIsSet, (isSet) => {
   color: var(--accent-hover);
 }
 
+.ckmh-habit-detail__resource-link:focus-visible {
+  color: var(--accent-hover);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .ckmh-habits__resource-flag {
   font-family: inherit;
   font-size: 0.65rem;
@@ -2427,12 +2575,18 @@ watch(personaIsSet, (isSet) => {
     box-shadow 200ms ease;
 }
 
-.ckmh-cta-button:hover,
+.ckmh-cta-button:hover {
+  transform: translateY(-2px);
+  background: var(--accent-hover);
+  box-shadow: 0 8px 24px rgba(193, 14, 33, 0.32);
+}
+
 .ckmh-cta-button:focus-visible {
   transform: translateY(-2px);
   background: var(--accent-hover);
   box-shadow: 0 8px 24px rgba(193, 14, 33, 0.32);
-  outline: none;
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 
 .ckmh-cta-button:active {
@@ -2464,6 +2618,14 @@ watch(personaIsSet, (isSet) => {
 .ckmh-cta-secondary:hover {
   color: var(--ink);
   text-decoration-color: currentColor;
+}
+
+.ckmh-cta-secondary:focus-visible {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
 .ckmh-cta__recap {
@@ -2635,21 +2797,8 @@ watch(personaIsSet, (isSet) => {
     right: 50vw;
     bottom: auto;
     transform: translateY(-50%);
-    width: auto;
-    max-width: none;
-    padding: 0 clamp(2rem, 4vw, 4rem) 0 clamp(3rem, 6vw, 6rem);
-  }
-
-  /* Inner content stays at a comfortable text measure within the pane,
-     anchored toward the right edge of the left pane so it sits closer
-     to the Venn. */
-  .ckmh-scene__inner > * {
-    max-width: 38rem;
-    margin-left: auto;
-  }
-  .ckmh-scene__inner > p,
-  .ckmh-scene__inner > a {
-    margin-left: 0;
+    width: 50vw;
+    padding: 0 0 0 max(30px, calc(50vw - 645px));
   }
 
   /* takeAction — Venn is hidden; full viewport is available.
@@ -2699,9 +2848,8 @@ watch(personaIsSet, (isSet) => {
   }
 }
 
-/* ── Visual flair: dot patterns ───────────────────
-   Two related additions echoing the AHA flyer's dotted motif:
-   1. ckmh-progress: a bottom-fixed row of 10 dots showing journey progress.
+/* ── Progress nav (carousel-style) ────────────────
+   Prev arrow · dot buttons · next arrow
    2. ckmh-stat-dots: a row of 10 dots used to visualize the "9 in 10" stat. */
 
 .ckmh-progress {
@@ -2710,7 +2858,46 @@ watch(personaIsSet, (isSet) => {
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
-  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ckmh-progress__arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-faint);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.55;
+  transition:
+    opacity 200ms ease,
+    background 200ms ease,
+    border-color 200ms ease;
+  padding: 0;
+}
+
+.ckmh-progress__arrow:hover:not(:disabled) {
+  opacity: 1;
+  background: var(--ink-faint);
+}
+
+.ckmh-progress__arrow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  opacity: 1;
+}
+
+.ckmh-progress__arrow:disabled {
+  opacity: 0.2;
+  cursor: default;
 }
 
 .ckmh-progress__list {
@@ -2726,27 +2913,59 @@ watch(personaIsSet, (isSet) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: transparent;
+  transition:
+    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ckmh-progress__dot-btn {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   border: 1px solid var(--ink-faint);
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
   opacity: 0.55;
+  /* Enlarge the tap target without affecting layout */
+  position: relative;
   transition:
     background 350ms ease,
     border-color 350ms ease,
-    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1),
     opacity 350ms ease;
 }
 
-.ckmh-progress__dot.is-visited {
+.ckmh-progress__dot-btn::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.ckmh-progress__dot-btn:hover {
+  opacity: 1;
+  border-color: var(--ink);
+}
+
+.ckmh-progress__dot-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  opacity: 1;
+}
+
+.ckmh-progress__dot.is-visited .ckmh-progress__dot-btn {
   background: var(--ink-faint);
   border-color: var(--ink-faint);
   opacity: 0.55;
 }
 
 .ckmh-progress__dot.is-current {
+  transform: scale(1.5);
+}
+
+.ckmh-progress__dot.is-current .ckmh-progress__dot-btn {
   background: var(--accent);
   border-color: var(--accent);
   opacity: 1;
-  transform: scale(1.5);
 }
 
 /* Color backdrop wash — three soft radial gradients using the heart, kidney,
@@ -2799,14 +3018,84 @@ watch(personaIsSet, (isSet) => {
 
 /* ── Reduced motion ───────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
+  /* Selector entrance animations */
   .ckmh-selector__option,
   .ckmh-selector__headline,
   .ckmh-selector__body,
   .ckmh-selector .ckmh-overline {
     animation: none !important;
   }
+
+  /* Teammate accordion */
   .ckmh-teammates-expand-enter-active,
   .ckmh-teammates-expand-leave-active {
+    transition: none !important;
+  }
+
+  /* Venn diagram transitions (scale, opacity, position) */
+  .ckmh-venn {
+    transition: none !important;
+  }
+  .ckmh-venn__svg > g {
+    transition: none !important;
+  }
+  .venn-icon {
+    transition: none !important;
+  }
+
+  /* Connector traveling dots — stop looping animation */
+  .connector-active--hk .venn-connector--hk .venn-connector__dot,
+  .connector-active--hm .venn-connector--hm .venn-connector__dot,
+  .connector-active--km .venn-connector--km .venn-connector__dot,
+  .connector-active--hk .venn-connector--hk .venn-connector__dot--b,
+  .connector-active--hm .venn-connector--hm .venn-connector__dot--b,
+  .connector-active--km .venn-connector--km .venn-connector__dot--b,
+  .connector-active--hk .venn-connector--hk .venn-connector__dot--return,
+  .connector-active--hm .venn-connector--hm .venn-connector__dot--return,
+  .connector-active--km .venn-connector--km .venn-connector__dot--return,
+  .connector-active--hk .venn-connector--hk .venn-connector__dot--return-b,
+  .connector-active--hm .venn-connector--hm .venn-connector__dot--return-b,
+  .connector-active--km .venn-connector--km .venn-connector__dot--return-b {
+    animation: none !important;
+  }
+
+  /* Scene content entry/exit transitions */
+  .ckmh-scene .ckmh-scene__inner > * {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ckmh-scene.is-active .ckmh-scene__inner > * {
+    transition: none !important;
+  }
+
+  /* Stat-reveal cross-fade */
+  .ckmh-guess-swap-enter-active,
+  .ckmh-guess-swap-leave-active {
+    transition: none !important;
+  }
+  /* Rise animations on guess stats */
+  .ckmh-guess__big-stat,
+  .ckmh-guess__answer-line,
+  .ckmh-guess__answer-sub,
+  .ckmh-guess__more-stat,
+  .ckmh-guess__closing {
+    animation: none !important;
+  }
+
+  /* Shift message fade-in */
+  .ckmh-shift__message {
+    transition: none !important;
+  }
+
+  /* Habit detail slide-in */
+  .ckmh-habit-detail-enter-active,
+  .ckmh-habit-detail-leave-active {
+    transition: none !important;
+  }
+
+  /* Selector fade-out on dismiss */
+  .ckmh-selector-fade-leave-active {
     transition: none !important;
   }
 }
