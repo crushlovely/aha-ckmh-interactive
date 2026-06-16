@@ -7,6 +7,11 @@ import V5View from '../views/V5View.vue'
 import V7View from '../views/V7View.vue'
 import V8View from '../views/V8View.vue'
 import V9View from '../views/V9View.vue'
+import SyndromeView from '../views/SyndromeView.vue'
+import Syndrome2View from '../views/Syndrome2View.vue'
+import Syndrome3View from '../views/Syndrome3View.vue'
+import Syndrome4View from '../views/Syndrome4View.vue'
+import Syndrome5View from '../views/Syndrome5View.vue'
 
 const router = createRouter({
   history: process.env.NODE_ENV === 'production' ? createWebHashHistory() : createWebHistory(import.meta.env.BASE_URL),
@@ -50,6 +55,31 @@ const router = createRouter({
       path: '/v9',
       name: 'v9',
       component: V9View,
+    },
+    {
+      path: '/syndrome',
+      name: 'syndrome',
+      component: SyndromeView,
+    },
+    {
+      path: '/syndrome-2',
+      name: 'syndrome-2',
+      component: Syndrome2View,
+    },
+    {
+      path: '/syndrome-3',
+      name: 'syndrome-3',
+      component: Syndrome3View,
+    },
+    {
+      path: '/syndrome-4',
+      name: 'syndrome-4',
+      component: Syndrome4View,
+    },
+    {
+      path: '/syndrome-5',
+      name: 'syndrome-5',
+      component: Syndrome5View,
     },
   ],
 })
