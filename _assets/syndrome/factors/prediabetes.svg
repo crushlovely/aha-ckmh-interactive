@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" viewBox="462.99 604 131.5 131.5" preserveAspectRatio="xMidYMid meet">
+<g id="f-prediabetes-factor-prediabetes">
+        <g id="f-prediabetes-circle-bg" opacity="0.08">
+          <g id="f-prediabetes-clip-path-group">
+            <mask id="f-prediabetes-mask4_12_74" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="469" y="610" width="120" height="120">
+              <g id="f-prediabetes-clippath-53">
+                <path id="f-prediabetes-Vector_103" d="M588.49 610H469V729.49H588.49V610Z" fill="white"/>
+              </g>
+            </mask>
+            <g mask="url(#f-prediabetes-mask4_12_74)">
+              <g id="f-prediabetes-group-5">
+                <g id="f-prediabetes-clip-path-group-2">
+                  <mask id="f-prediabetes-mask5_12_74" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="467" y="608" width="529" height="601">
+                    <g id="f-prediabetes-clippath-54">
+                      <path id="f-prediabetes-Vector_104" d="M995.52 608.66H467.52V1208.66H995.52V608.66Z" fill="white"/>
+                    </g>
+                  </mask>
+                  <g mask="url(#f-prediabetes-mask5_12_74)">
+                    <g id="f-prediabetes-group-6">
+                      <path id="f-prediabetes-Vector_105" d="M528.74 729.5C561.739 729.5 588.49 702.749 588.49 669.75C588.49 636.751 561.739 610 528.74 610C495.741 610 468.99 636.751 468.99 669.75C468.99 702.749 495.741 729.5 528.74 729.5Z" fill="black"/>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+        
+        <g id="f-prediabetes-icon-prediabetes">
+          <g id="f-prediabetes-icon">
+            <path id="f-prediabetes-Vector_117" fill-rule="evenodd" clip-rule="evenodd" d="M544.21 655.69C544.51 655.7 544.79 655.85 544.97 656.09C545.15 656.34 545.21 656.64 545.13 656.94C543.5 663.18 535.89 692.26 531.46 709.2C529.68 716.02 522.71 720.11 515.87 718.35C512.58 717.5 509.76 715.38 508.03 712.45C506.31 709.52 505.82 706.02 506.68 702.73C510.85 686.72 517.71 660.39 518.97 655.57C519.09 655.12 519.5 654.8 519.97 654.82C523.72 654.95 539.63 655.53 544.21 655.69Z" fill="#DA605C"/>
+            <g id="f-prediabetes-group-7">
+              <path id="f-prediabetes-Vector_118" fill-rule="evenodd" clip-rule="evenodd" d="M522.02 642.38L547.31 649.12L545.1 657.28C544.76 656.76 519.58 655.22 518.92 655.26L522.01 642.38H522.02Z" fill="white"/>
+              <g id="f-prediabetes-group-8">
+                <g id="f-prediabetes-group-9">
+                  <g id="f-prediabetes-group-10">
+                    <path id="f-prediabetes-Vector_119" d="M519.83 691.39C519.36 690.58 519.24 689.72 519.48 688.8C519.72 687.89 520.25 687.19 521.06 686.72C521.87 686.25 522.73 686.13 523.65 686.37C524.56 686.61 525.26 687.14 525.73 687.95C526.2 688.76 526.32 689.62 526.08 690.54C525.84 691.45 525.31 692.15 524.5 692.62C523.69 693.09 522.83 693.21 521.91 692.97C521 692.73 520.3 692.2 519.83 691.39ZM524.86 668.34L531.45 670.08L526.72 684.01L522.09 682.79L524.86 668.34Z" fill="white"/>
+                  </g>
+                  <path id="f-prediabetes-Vector_120" d="M547.98 640.89C548.51 641.03 548.83 641.56 548.69 642.1C546.97 648.77 536.71 688.43 531.39 709.02C530.54 712.31 528.42 715.13 525.5 716.84C522.57 718.57 519.09 719.06 515.8 718.21C512.51 717.36 509.7 715.25 507.98 712.31C506.26 709.39 505.76 705.9 506.62 702.61C511.94 682.02 522.19 642.36 523.92 635.69C524.06 635.15 524.6 634.84 525.13 634.98C529.08 636 544.04 639.87 547.99 640.89H547.98Z" stroke="black" stroke-width="3.82" stroke-linecap="square" stroke-linejoin="round"/>
+                </g>
+                <path id="f-prediabetes-Vector_121" fill-rule="evenodd" clip-rule="evenodd" d="M554.17 629.17C554.7 629.31 555.02 629.85 554.88 630.38C554 633.78 551.04 645.22 550.16 648.62C550.02 649.15 549.48 649.47 548.95 649.33C544.34 648.14 524.5 643.01 519.89 641.82C519.36 641.68 519.04 641.14 519.18 640.61C520.06 637.21 523.02 625.77 523.9 622.37C524.04 621.84 524.58 621.52 525.11 621.66C529.72 622.85 549.56 627.98 554.17 629.17Z" fill="#CBCBCB" stroke="black" stroke-width="3.82" stroke-linecap="square" stroke-linejoin="round"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+</svg>
