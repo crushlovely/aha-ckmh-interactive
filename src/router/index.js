@@ -12,6 +12,7 @@ import Syndrome2View from '../views/Syndrome2View.vue'
 import Syndrome3View from '../views/Syndrome3View.vue'
 import Syndrome4View from '../views/Syndrome4View.vue'
 import Syndrome5View from '../views/Syndrome5View.vue'
+import Syndrome6View from '../views/Syndrome6View.vue'
 
 const router = createRouter({
   history: process.env.NODE_ENV === 'production' ? createWebHashHistory() : createWebHistory(import.meta.env.BASE_URL),
@@ -80,6 +81,11 @@ const router = createRouter({
       path: '/syndrome-5',
       name: 'syndrome-5',
       component: Syndrome5View,
+    },
+    {
+      path: '/syndrome-6',
+      name: 'syndrome-6',
+      component: Syndrome6View,
     },
   ],
 })
