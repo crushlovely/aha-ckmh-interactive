@@ -414,7 +414,8 @@ function focusSceneHeading(key) {
 // Focus trap for the selector dialog. Keeps Tab/Shift+Tab within the dialog.
 function handleSelectorKeydown(e) {
   if (e.key !== 'Tab') return
-  const focusableQuery = 'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+  const focusableQuery =
+    'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
   const focusable = [...(selectorEl.value?.querySelectorAll(focusableQuery) ?? [])]
   if (!focusable.length) return
   const first = focusable[0]
@@ -1505,7 +1506,9 @@ watch(personaIsSet, (isSet) => {
             :disabled="sceneIndex === 0"
             aria-label="Previous scene"
             @click="scrollToPrevScene"
-          >‹</button>
+          >
+            ‹
+          </button>
           <ol class="ckmh-progress__list">
             <li
               v-for="(key, j) in SCENE_ORDER"
@@ -1531,7 +1534,9 @@ watch(personaIsSet, (isSet) => {
             :disabled="sceneIndex === SCENE_ORDER.length - 1"
             aria-label="Next scene"
             @click="scrollToNextScene"
-          >›</button>
+          >
+            ›
+          </button>
         </nav>
       </div>
     </div>
@@ -2765,6 +2770,59 @@ watch(personaIsSet, (isSet) => {
   max-height: 12rem;
 }
 
+/* ── Mobile layout (< 960px) ──────────────────────
+   The stacked layout: shrink the illustration to free up vertical space,
+   let the copy span the full width, and give the active scene a legible
+   white "sheet" so text stays readable over the illustration. */
+@media (max-width: 959px) {
+  /* Smaller illustration zone + smaller diagram. */
+  .ckmh-venn {
+    height: 35vh;
+    height: 35svh;
+  }
+
+  .ckmh-venn__svg {
+    width: min(52vw, 220px);
+    max-height: 88%;
+  }
+
+  /* Copy uses the full width instead of being capped to half the viewport, and
+     is anchored to the top (just under the Venn) rather than the screen bottom. */
+  .ckmh-scene__inner {
+    max-width: none;
+    width: 96%;
+    margin-left: auto;
+    margin-right: auto;
+    top: 32svh;
+    bottom: auto;
+    max-height: calc(100svh - 32svh - 2.5rem);
+    padding-left: clamp(1rem, 4vw, 1.5rem);
+    padding-right: clamp(1rem, 4vw, 1.5rem);
+  }
+
+  /* Scenes with no visible Venn — give the copy the full stage: 10% inset from
+     top and bottom instead of tucking under the (hidden) illustration. */
+  .ckmh-scene--guess .ckmh-scene__inner,
+  .ckmh-scene--guess-stats .ckmh-scene__inner,
+  .ckmh-scene--take-action .ckmh-scene__inner {
+    top: 1svh;
+    bottom: auto;
+    max-height: 80svh;
+    padding-top: clamp(1rem, 4vw, 1.5rem);
+    padding-bottom: clamp(1rem, 4vw, 1.5rem);
+  }
+
+  /* Readable card behind the active scene's copy — a sheet rising from the
+     bottom, on top of the illustration (content is z-index 2, Venn is 1). */
+  .ckmh-scene.is-active .ckmh-scene__inner {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-radius: 1rem;
+    box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.08);
+  }
+}
+
 /* ── Desktop layout (≥ 960px) ─────────────────────
    Switch from stacked (Venn top / text bottom) to side-by-side
    (text left / Venn right). This is the editorial-scrollytelling
@@ -2913,8 +2971,7 @@ watch(personaIsSet, (isSet) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  transition:
-    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ckmh-progress__dot-btn {
