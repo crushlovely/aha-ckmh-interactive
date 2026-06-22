@@ -28,13 +28,24 @@ function openPersonaSwitcher() {
   persona.value = null
 }
 
+// One scene's scroll distance = the rendered height of the sticky stage.
+// Using this measured value instead of window.innerHeight keeps button
+// navigation and scroll detection consistent on mobile, where the dynamic
+// browser toolbar makes window.innerHeight differ from the svh-based layout
+// (and change mid-scroll) — which otherwise makes the nav buttons jump to the
+// wrong place or appear to do nothing.
+function sceneStep() {
+  const inner = ckmhEl.value?.querySelector('.ckmh-inner')
+  return inner?.getBoundingClientRect().height || window.innerHeight
+}
+
 function scrollToScene(index) {
   if (!ckmhEl.value) return
   const clamped = Math.max(0, Math.min(SCENE_ORDER.length - 1, index))
   const ckmhTop = ckmhEl.value.getBoundingClientRect().top + window.scrollY
   nextSceneFocusKey = SCENE_ORDER[clamped]
   window.scrollTo({
-    top: ckmhTop + clamped * window.innerHeight,
+    top: ckmhTop + clamped * sceneStep(),
     behavior: 'smooth',
   })
 }
@@ -106,9 +117,16 @@ const centerClass = computed(() =>
 const shiftWarnOpacity = ref(0)
 const shiftHopeOpacity = ref(0)
 
-const vennStyle = computed(() => ({
-  transform: `scale(${vennScale.value}) translate(${vennX.value}px, ${vennY.value}px)`,
-}))
+// Per-scene scaling of the Venn only applies on the desktop (side-by-side)
+// layout. On mobile the diagram keeps a constant size — no shrinking.
+const isDesktop = ref(false)
+
+const vennStyle = computed(() => {
+  const scale = isDesktop.value ? vennScale.value : 1
+  return {
+    transform: `scale(${scale}) translate(${vennX.value}px, ${vennY.value}px)`,
+  }
+})
 
 // Which connection pair is active — drives the traveling-dot animation layer.
 const connectorScene = computed(() => {
@@ -440,10 +458,7 @@ function getCurrentSceneKey() {
   if (!ckmhEl.value) return 'oneBody'
   const ckmhTop = ckmhEl.value.getBoundingClientRect().top + window.scrollY
   const relativeScroll = Math.max(0, window.scrollY - ckmhTop)
-  const sceneIndex = Math.min(
-    SCENE_ORDER.length - 1,
-    Math.floor(relativeScroll / window.innerHeight),
-  )
+  const sceneIndex = Math.min(SCENE_ORDER.length - 1, Math.floor(relativeScroll / sceneStep()))
   return SCENE_ORDER[sceneIndex] || 'oneBody'
 }
 
@@ -504,7 +519,17 @@ function scrollToCkmhTop() {
   window.scrollTo({ top: ckmhTop, behavior: 'instant' })
 }
 
+// Track the desktop breakpoint so the Venn only scales per-scene on desktop.
+let desktopMql = null
+function updateIsDesktop(e) {
+  isDesktop.value = e.matches
+}
+
 onMounted(() => {
+  desktopMql = window.matchMedia('(min-width: 960px)')
+  isDesktop.value = desktopMql.matches
+  desktopMql.addEventListener('change', updateIsDesktop)
+
   const saved = readPersonaCookie()
   if (saved) {
     persona.value = saved
@@ -530,6 +555,7 @@ onBeforeUnmount(() => {
     window.removeEventListener('scroll', scrollHandler)
     scrollHandler = null
   }
+  desktopMql?.removeEventListener('change', updateIsDesktop)
 })
 
 // Re-run setup when persona is set (the experience div becomes visible only then)
@@ -1566,6 +1592,9 @@ watch(personaIsSet, (isSet) => {
      nothing to scroll to — the selector overlay is all that exists. */
   position: relative;
   height: calc(var(--ckmh-scene-count, 18) * 100vh);
+  /* Match the sticky stage's svh height so each scene = one measured step
+     (keeps scroll math consistent with .ckmh-inner on mobile). */
+  height: calc(var(--ckmh-scene-count, 18) * 100svh);
 }
 
 .ckmh:not([data-persona]) {
@@ -1894,7 +1923,7 @@ watch(personaIsSet, (isSet) => {
 }
 
 .ckmh-venn__svg {
-  width: min(52vw, 220px);
+  width: min(75vw, 270px);
   aspect-ratio: 1 / 1;
   height: auto;
   max-height: 88%;
@@ -2066,8 +2095,8 @@ watch(personaIsSet, (isSet) => {
   bottom: auto;
   left: 50%;
   transform: translateX(-50%);
-  width: 96%;
-  max-width: none;
+  width: 92%;
+  max-width: 42rem;
   margin-left: auto;
   margin-right: auto;
   max-height: calc(100svh - 32svh - 2.5rem);
@@ -2149,11 +2178,6 @@ watch(personaIsSet, (isSet) => {
 }
 .ckmh-scene.is-active .ckmh-scene__inner > *:nth-child(7) {
   transition-delay: 1550ms;
-}
-
-/* ── Scene 4: stat reveal ─────────────────────── */
-.ckmh-scene--guess .ckmh-scene__inner {
-  /* Inner is fixed at viewport bottom; nothing scene-specific needed. */
 }
 
 /* ── Scene 4a: supporting stats ───────────────── */
@@ -2388,7 +2412,8 @@ watch(personaIsSet, (isSet) => {
 .ckmh-scene--guess .ckmh-scene__inner,
 .ckmh-scene--guess-stats .ckmh-scene__inner,
 .ckmh-scene--take-action .ckmh-scene__inner {
-  top: 1svh;
+  top: 50%;
+  transform: translate(-50%, -50%);
   bottom: auto;
   max-height: 80svh;
   padding-top: clamp(1rem, 4vw, 1.5rem);
