@@ -414,7 +414,8 @@ function focusSceneHeading(key) {
 // Focus trap for the selector dialog. Keeps Tab/Shift+Tab within the dialog.
 function handleSelectorKeydown(e) {
   if (e.key !== 'Tab') return
-  const focusableQuery = 'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+  const focusableQuery =
+    'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])'
   const focusable = [...(selectorEl.value?.querySelectorAll(focusableQuery) ?? [])]
   if (!focusable.length) return
   const first = focusable[0]
@@ -1505,7 +1506,9 @@ watch(personaIsSet, (isSet) => {
             :disabled="sceneIndex === 0"
             aria-label="Previous scene"
             @click="scrollToPrevScene"
-          >‹</button>
+          >
+            ‹
+          </button>
           <ol class="ckmh-progress__list">
             <li
               v-for="(key, j) in SCENE_ORDER"
@@ -1531,7 +1534,9 @@ watch(personaIsSet, (isSet) => {
             :disabled="sceneIndex === SCENE_ORDER.length - 1"
             aria-label="Next scene"
             @click="scrollToNextScene"
-          >›</button>
+          >
+            ›
+          </button>
         </nav>
       </div>
     </div>
@@ -1601,7 +1606,7 @@ watch(personaIsSet, (isSet) => {
 .ckmh-headline {
   font-family: inherit;
   font-weight: 800;
-  font-size: clamp(2rem, 8vw, 3.25rem);
+  font-size: clamp(2rem, 4vw, 3.25rem);
   line-height: 1.1;
   letter-spacing: -0.02em;
   margin: 0 0 1.5rem;
@@ -1797,10 +1802,10 @@ watch(personaIsSet, (isSet) => {
   opacity: 0;
 }
 
-/* ── DEBUG persona switcher (bottom-right) ──── */
+/* ── DEBUG persona switcher ──── */
 .ckmh-persona-switch {
   position: absolute;
-  bottom: clamp(0.75rem, 2vh, 1.25rem);
+  top: clamp(0.75rem, 2vh, 1.25rem);
   right: clamp(0.75rem, 2vw, 1.25rem);
   z-index: 50;
   display: inline-flex;
@@ -1877,8 +1882,8 @@ watch(personaIsSet, (isSet) => {
   top: 0;
   left: 0;
   right: 0;
-  height: 55vh;
-  height: 55svh;
+  height: 35vh;
+  height: 35svh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1889,10 +1894,10 @@ watch(personaIsSet, (isSet) => {
 }
 
 .ckmh-venn__svg {
-  width: min(72vw, 460px);
+  width: min(52vw, 220px);
   aspect-ratio: 1 / 1;
   height: auto;
-  max-height: 92%;
+  max-height: 88%;
 }
 
 /* Each illustrated group (kidney / metabolic / cardiovascular) fades as a unit.
@@ -2053,21 +2058,32 @@ watch(personaIsSet, (isSet) => {
 /* Scene content is anchored to the bottom of .ckmh-inner (the sticky stage).
    All inactive scenes' content stacks here invisibly; only the active scene's
    content is visible at any moment. */
+/* Copy is anchored to the top (just under the Venn), full width. */
 .ckmh-scene__inner {
   position: absolute;
   z-index: 2;
-  bottom: 0;
+  top: 32svh;
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
-  width: 100%;
-  max-width: 50vw;
-  padding: clamp(1.25rem, 4vh, 2.5rem) clamp(1.25rem, 5vw, 2.5rem) clamp(2.5rem, 6vh, 4rem);
+  width: 96%;
+  max-width: none;
+  margin-left: auto;
+  margin-right: auto;
+  max-height: calc(100svh - 32svh - 2.5rem);
+  padding: clamp(1.25rem, 4vh, 2.5rem) clamp(1rem, 4vw, 1.5rem) clamp(2.5rem, 6vh, 4rem);
   pointer-events: none;
-  z-index: 2;
 }
 
+/* Readable card behind the active scene's copy — sits on top of the
+   illustration (content is z-index 2, Venn is 1). */
 .ckmh-scene.is-active .ckmh-scene__inner {
   pointer-events: auto;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-radius: 1rem;
+  box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.08);
 }
 
 /* takeAction — Venn is hidden; content spans the whole viewport.
@@ -2365,6 +2381,18 @@ watch(personaIsSet, (isSet) => {
 /* ── Scene 9: Take Action ─────────────────────── */
 .ckmh-scene--take-action .ckmh-scene__inner {
   margin-top: clamp(2rem, 7vh, 4rem);
+}
+
+/* Scenes with no visible Venn — give the copy the full stage instead of
+   tucking under the (hidden) illustration. */
+.ckmh-scene--guess .ckmh-scene__inner,
+.ckmh-scene--guess-stats .ckmh-scene__inner,
+.ckmh-scene--take-action .ckmh-scene__inner {
+  top: 1svh;
+  bottom: auto;
+  max-height: 80svh;
+  padding-top: clamp(1rem, 4vw, 1.5rem);
+  padding-bottom: clamp(1rem, 4vw, 1.5rem);
 }
 
 /* ── Habit grid ── */
@@ -2765,12 +2793,12 @@ watch(personaIsSet, (isSet) => {
   max-height: 12rem;
 }
 
-/* ── Desktop layout (≥ 960px) ─────────────────────
+/* ── Desktop layout (≥ 800px) ─────────────────────
    Switch from stacked (Venn top / text bottom) to side-by-side
    (text left / Venn right). This is the editorial-scrollytelling
    layout: a fixed visual pane on the right, copy that scrolls
    through fixed positions on the left. */
-@media (min-width: 960px) {
+@media (min-width: 800px) {
   /* Venn moves from top zone (full width, 55vh) to right pane
      (full height, 50vw). */
   .ckmh-venn {
@@ -2798,7 +2826,19 @@ watch(personaIsSet, (isSet) => {
     bottom: auto;
     transform: translateY(-50%);
     width: 50vw;
+    max-width: none;
+    max-height: none;
+    margin: 0;
     padding: 0 0 0 max(30px, calc(50vw - 645px));
+  }
+
+  /* No "sheet" card on desktop — copy sits in the open left pane. */
+  .ckmh-scene.is-active .ckmh-scene__inner {
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   /* takeAction — Venn is hidden; full viewport is available.
@@ -2811,6 +2851,7 @@ watch(personaIsSet, (isSet) => {
     transform: translateX(-50%);
     width: min(42rem, calc(100% - clamp(4rem, 10vw, 8rem)));
     max-width: 42rem;
+    max-height: none;
     padding: 0 clamp(2rem, 5vw, 4rem);
     overflow-y: auto;
   }
@@ -2830,14 +2871,24 @@ watch(personaIsSet, (isSet) => {
     left: clamp(0.75rem, 2vw, 1.25rem);
   }
 
+  /* Progress arrows return to the compact desktop size (larger on mobile). */
+  .ckmh-progress__arrow {
+    width: 24px;
+    height: 24px;
+    font-size: 1.1rem;
+  }
+
   /* Guess scenes — Venn is hidden, so center content across full viewport. */
   .ckmh-scene--guess .ckmh-scene__inner,
   .ckmh-scene--guess-stats .ckmh-scene__inner {
+    top: 50%;
+    bottom: auto;
     left: 50%;
     right: auto;
     transform: translate(-50%, -50%);
     width: 100%;
     max-width: 38rem;
+    max-height: none;
     padding: 0 clamp(2rem, 5vw, 4rem);
   }
 
@@ -2867,13 +2918,13 @@ watch(personaIsSet, (isSet) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid var(--ink-faint);
   background: transparent;
   color: var(--ink);
-  font-size: 1.1rem;
+  font-size: 1.75rem;
   line-height: 1;
   cursor: pointer;
   opacity: 0.55;
@@ -2882,11 +2933,11 @@ watch(personaIsSet, (isSet) => {
     background 200ms ease,
     border-color 200ms ease;
   padding: 0;
+  background: white;
 }
 
 .ckmh-progress__arrow:hover:not(:disabled) {
   opacity: 1;
-  background: var(--ink-faint);
 }
 
 .ckmh-progress__arrow:focus-visible {
@@ -2913,8 +2964,7 @@ watch(personaIsSet, (isSet) => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  transition:
-    transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ckmh-progress__dot-btn {
