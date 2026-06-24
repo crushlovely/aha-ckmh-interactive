@@ -416,17 +416,17 @@ export const v9Content = {
 const COOKIE_NAME = 'ckmh_v9_persona'
 const COOKIE_DAYS = 30
 
-export function readPersonaCookie() {
+export function readPersonaCookie(cookieName = COOKIE_NAME) {
   if (typeof document === 'undefined') return null
-  const match = document.cookie.match(new RegExp('(?:^|; )' + COOKIE_NAME + '=([^;]+)'))
+  const match = document.cookie.match(new RegExp('(?:^|; )' + cookieName + '=([^;]+)'))
   if (!match) return null
   const val = decodeURIComponent(match[1])
   return PERSONA_ORDER.includes(val) ? val : null
 }
 
-export function writePersonaCookie(personaId) {
+export function writePersonaCookie(personaId, cookieName = COOKIE_NAME) {
   if (typeof document === 'undefined') return
   if (!PERSONA_ORDER.includes(personaId)) return
   const expires = new Date(Date.now() + COOKIE_DAYS * 24 * 60 * 60 * 1000).toUTCString()
-  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(personaId)}; expires=${expires}; path=/; SameSite=Lax`
+  document.cookie = `${cookieName}=${encodeURIComponent(personaId)}; expires=${expires}; path=/; SameSite=Lax`
 }
