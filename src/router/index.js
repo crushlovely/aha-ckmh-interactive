@@ -7,6 +7,7 @@ import V5View from '../views/V5View.vue'
 import V7View from '../views/V7View.vue'
 import V8View from '../views/V8View.vue'
 import V9View from '../views/V9View.vue'
+import V10View from '../views/V10View.vue'
 import SyndromeView from '../views/SyndromeView.vue'
 import Syndrome2View from '../views/Syndrome2View.vue'
 import Syndrome3View from '../views/Syndrome3View.vue'
@@ -56,6 +57,11 @@ const router = createRouter({
       path: '/v9',
       name: 'v9',
       component: V9View,
+    },
+    {
+      path: '/v10',
+      name: 'v10',
+      component: V10View,
     },
     {
       path: '/syndrome',
