@@ -14,6 +14,9 @@ defineProps({
 
 const content = v9Content
 
+// Base path for /public assets (handles the non-root production base URL).
+const baseUrl = import.meta.env.BASE_URL
+
 // v10 keeps its own persona cookie, independent of v9.
 const PERSONA_COOKIE = 'ckmh_v10_persona'
 
@@ -1114,6 +1117,17 @@ watch(personaIsSet, (isSet) => {
           </svg>
         </div>
 
+        <!-- Take-action illustration — occupies the same stage zone as the Venn
+             (which is hidden on this scene), swapping in the Life's Essential 8
+             graphic. Fades in only while the take-action scene is active. -->
+        <img
+          class="ckmh-le8"
+          :class="{ 'is-shown': activeSceneKey === 'takeAction' }"
+          :src="`${baseUrl}images/LE8.svg`"
+          alt=""
+          aria-hidden="true"
+        />
+
         <!-- Scenes track. Desktop: display:contents (scenes behave as stacked
              scroll-driven layers). Mobile (<960px): a horizontal scroll-snap
              carousel — each scene is a full-width slide. -->
@@ -2012,6 +2026,28 @@ watch(personaIsSet, (isSet) => {
   max-height: 88%;
 }
 
+/* Take-action illustration — occupies the same illustration zone as the Venn
+   (top band on mobile), fading in only on the take-action scene. */
+.ckmh-le8 {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 35vh;
+  height: 35svh;
+  margin: 0 auto;
+  width: min(80vw, 260px);
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.ckmh-le8.is-shown {
+  opacity: 1;
+}
+
 /* Each illustrated group (kidney / metabolic / cardiovascular) fades as a unit.
    The center badge group has no opacity binding so always renders at full. */
 .ckmh-venn__svg > g {
@@ -2204,16 +2240,11 @@ watch(personaIsSet, (isSet) => {
   box-shadow: 0 -2px 24px rgba(0, 0, 0, 0.08);
 }
 
-/* takeAction — Venn is hidden; content spans the whole viewport.
-   Top-anchored (not bottom) so the habit-tile grid reads from top-down;
-   overflow-y:auto lets the box scroll internally if content is tall. */
+/* takeAction now uses the standard Venn-scene layout (illustration zone +
+   copy zone), with the LE8 graphic standing in for the Venn. The habit grid
+   is tall, so allow the copy card to scroll internally. */
 .ckmh-scene--take-action .ckmh-scene__inner {
-  top: clamp(2rem, 7vh, 4rem);
-  bottom: clamp(3.5rem, 8vh, 5rem); /* clear the progress-dots strip */
-  left: 50%;
-  transform: translateX(-50%);
   overflow-y: auto;
-  padding: 0 clamp(1.25rem, 5vw, 2.5rem);
 }
 
 /* cta — Venn at scale 1.0 sits in the top 55 svh.
@@ -2491,16 +2522,11 @@ watch(personaIsSet, (isSet) => {
   padding-left: 0.85rem;
 }
 
-/* ── Scene 9: Take Action ─────────────────────── */
-.ckmh-scene--take-action .ckmh-scene__inner {
-  margin-top: clamp(2rem, 7vh, 4rem);
-}
-
-/* Scenes with no visible Venn — give the copy the full stage instead of
-   tucking under the (hidden) illustration. */
+/* Scenes with no visible illustration — give the copy the full stage instead
+   of tucking under it. (Take-action is excluded: it now shows the LE8 graphic
+   in the illustration zone like a Venn scene.) */
 .ckmh-scene--guess .ckmh-scene__inner,
-.ckmh-scene--guess-stats .ckmh-scene__inner,
-.ckmh-scene--take-action .ckmh-scene__inner {
+.ckmh-scene--guess-stats .ckmh-scene__inner {
   top: 50%;
   transform: translate(-50%, -50%);
   bottom: auto;
@@ -3008,6 +3034,20 @@ watch(personaIsSet, (isSet) => {
     max-height: 80%;
   }
 
+  /* Take-action illustration moves to the right pane, matching the Venn.
+     left:50vw + right:0 + margin:auto centers it within the right half. */
+  .ckmh-le8 {
+    top: 50%;
+    bottom: auto;
+    left: 50vw;
+    right: 0;
+    transform: translateY(-50%);
+    width: min(40vw, 460px);
+    height: auto;
+    max-height: 80svh;
+    margin: 0 auto;
+  }
+
   /* Scene copy lives in the left pane, vertically centered for the
      editorial caption feel. Mobile's bottom-anchored layout is replaced. */
   .ckmh-scene__inner {
@@ -3033,24 +3073,17 @@ watch(personaIsSet, (isSet) => {
     box-shadow: none;
   }
 
-  /* takeAction — Venn is hidden; full viewport is available.
-     Override the default left-pane constraint so content is centered. */
+  /* takeAction — copy sits in the left pane like other Venn scenes (the LE8
+     graphic fills the right pane). Anchored top/bottom with internal scroll
+     because the habit grid is taller than a centered caption. */
   .ckmh-scene--take-action .ckmh-scene__inner {
-    top: clamp(3rem, 8vh, 6rem);
-    bottom: clamp(3.5rem, 8vh, 5rem);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: min(42rem, calc(100% - clamp(4rem, 10vw, 8rem)));
-    max-width: 42rem;
-    max-height: none;
-    padding: 0 clamp(2rem, 5vw, 4rem);
+    top: clamp(2rem, 8vh, 4rem);
+    bottom: clamp(3rem, 8vh, 5rem);
+    transform: none;
     overflow-y: auto;
-  }
-
-  .ckmh-scene--take-action .ckmh-scene__inner > * {
-    margin-left: 0;
-    max-width: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   /* cta — the base desktop .ckmh-scene__inner rule already provides the

@@ -5,6 +5,37 @@
 // _assets/syndrome/infographic-grouped.svg. The component looks each group up
 // by `groupId` / factor `id` to drive highlighting, muting, and click targets.
 
+// Terms & abbreviations legend shown above the staging content. Split into the
+// two columns from the approved design: general terms (left) and the medical
+// abbreviations used in the illustration (right).
+export const syndromeTerms = {
+  general: [
+    { term: 'CKM', full: 'Cardiovascular-Kidney-Metabolic' },
+    { term: 'Subclinical', full: 'Early disease, not yet causing symptoms' },
+    { term: 'Clinical', full: 'Disease found by symptoms or examination' },
+    {
+      term: 'Metabolic Syndrome',
+      note: '3 or more of the following:',
+      items: [
+        'Increased waist circumference',
+        'Low HDL (good cholesterol)',
+        'High triglycerides',
+        'High blood pressure',
+        'Prediabetes / Diabetes',
+      ],
+    },
+  ],
+  abbreviations: [
+    { term: 'Afib', full: 'Atrial Fibrillation' },
+    { term: 'ASCVD', full: 'Atherosclerotic Cardiovascular Disease' },
+    { term: 'CVD', full: 'Cardiovascular Disease' },
+    { term: 'CHD', full: 'Coronary Heart Disease' },
+    { term: 'HF', full: 'Heart Failure' },
+    { term: 'PAD', full: 'Peripheral Artery Disease' },
+    { term: 'CKD', full: 'Chronic Kidney Disease' },
+  ],
+}
+
 export const syndromeStages = [
   {
     id: 0,
