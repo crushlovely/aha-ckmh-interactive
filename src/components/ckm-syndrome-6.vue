@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
-import { syndromeStages } from '../data/syndrome-2-content.js'
+import { syndromeStages, syndromeTerms } from '../data/syndrome-2-content.js'
 // The infographic and all factor icons are inlined as literal SVG in the
 // template below (no SVG is imported); only text content is imported.
 
@@ -108,13 +108,11 @@ let ticking = false
 
 function computeActive() {
   ticking = false
-  // Side-by-side: read line near the top. Stacked (illustration sticky on top):
-  // read line sits below the illustration so the active content stays visible.
-  const stacked = window.matchMedia('(max-width: 860px)').matches
+  // The illustration is sticky on top; the read line sits just below it so the
+  // active stage/factor lines up with the content scrolling into view beneath.
   const readLine =
-    stacked && visualEl.value
-      ? visualEl.value.getBoundingClientRect().height + window.innerHeight * STACKED_READ_OFFSET
-      : window.innerHeight * 0.2
+    (visualEl.value ? visualEl.value.getBoundingClientRect().height : 0) +
+    window.innerHeight * STACKED_READ_OFFSET
 
   let stageId = null
   for (const el of stageEls) {
@@ -160,11 +158,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="syndrome6" aria-label="CKM syndrome staging">
-    <div class="syndrome6__grid">
+  <section class="ckm-syndrome" aria-label="CKM syndrome staging">
+    <div class="ckm-syndrome__grid">
       <!-- Inline factor-icon sprite (extracted from the infographic) -->
       <svg
-        class="syndrome6__sprite"
+        class="ckm-syndrome__sprite"
         aria-hidden="true"
         focusable="false"
         xmlns="http://www.w3.org/2000/svg"
@@ -2357,9 +2355,9 @@ onBeforeUnmount(() => {
       </svg>
 
       <!-- Sticky infographic — highlights/mutes as the text scrolls past. -->
-      <div ref="visualEl" class="syndrome6__visual">
-        <div class="syndrome6__sticky">
-          <div ref="stageEl" class="syndrome6__svg">
+      <div ref="visualEl" class="ckm-syndrome__visual">
+        <div class="ckm-syndrome__sticky">
+          <div ref="stageEl" class="ckm-syndrome__svg">
             <svg
               width="1914"
               height="811"
@@ -8658,10 +8656,53 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- One long description: every stage and its factors. -->
-      <div ref="contentEl" class="syndrome6__content">
-        <header class="syndrome6__intro">
-          <h2 class="syndrome6__title">CKM Syndrome Staging</h2>
-          <p class="syndrome6__lede">
+      <div ref="contentEl" class="ckm-syndrome__content">
+        <!-- Legend — expands the terms & abbreviations used in the illustration. -->
+        <section class="ckm-syndrome__legend" aria-labelledby="ckm-syndrome-legend-title">
+          <div class="ckm-syndrome__legend-head">
+            <svg
+              class="ckm-syndrome__legend-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2" />
+              <circle cx="12" cy="7.4" r="1.5" fill="currentColor" />
+              <rect x="10.6" y="10.4" width="2.8" height="7.6" rx="1.4" fill="currentColor" />
+            </svg>
+            <h2 id="ckm-syndrome-legend-title" class="ckm-syndrome__legend-title">
+              Terms &amp; Abbreviations
+            </h2>
+          </div>
+
+          <div class="ckm-syndrome__legend-cols">
+            <dl class="ckm-syndrome__legend-list">
+              <template v-for="term in syndromeTerms.general" :key="term.term">
+                <dt class="ckm-syndrome__legend-term">{{ term.term }}</dt>
+                <dd class="ckm-syndrome__legend-def">
+                  <template v-if="term.items">
+                    <em class="ckm-syndrome__legend-note">{{ term.note }}</em>
+                    <ul class="ckm-syndrome__legend-sublist">
+                      <li v-for="item in term.items" :key="item">{{ item }}</li>
+                    </ul>
+                  </template>
+                  <template v-else>{{ term.full }}</template>
+                </dd>
+              </template>
+            </dl>
+
+            <dl class="ckm-syndrome__legend-list">
+              <template v-for="term in syndromeTerms.abbreviations" :key="term.term">
+                <dt class="ckm-syndrome__legend-term">{{ term.term }}</dt>
+                <dd class="ckm-syndrome__legend-def">{{ term.full }}</dd>
+              </template>
+            </dl>
+          </div>
+        </section>
+
+        <header class="ckm-syndrome__intro">
+          <h2 class="ckm-syndrome__title">CKM Syndrome Staging</h2>
+          <p class="ckm-syndrome__lede">
             Cardiovascular-kidney-metabolic syndrome progresses through five stages. Scroll to walk
             through each one — the diagram lights up to match what you're reading.
           </p>
@@ -8671,27 +8712,27 @@ onBeforeUnmount(() => {
           v-for="stage in syndromeStages"
           :key="stage.id"
           :data-stage-id="stage.id"
-          class="syndrome6__stage"
+          class="ckm-syndrome__stage"
           :class="{ 'is-active': activeStageId === stage.id }"
         >
-          <p class="syndrome6__stage-label">{{ stage.label }}</p>
-          <h3 class="syndrome6__stage-title">{{ stage.title }}</h3>
-          <p class="syndrome6__stage-desc">{{ stage.description }}</p>
+          <p class="ckm-syndrome__stage-label">{{ stage.label }}</p>
+          <h3 class="ckm-syndrome__stage-title">{{ stage.title }}</h3>
+          <p class="ckm-syndrome__stage-desc">{{ stage.description }}</p>
 
           <div
             v-for="factor in stage.factors"
             :key="factor.id"
             :data-factor-id="factor.id"
-            class="syndrome6__factor"
+            class="ckm-syndrome__factor"
             :class="{ 'is-active': activeFactorId === factor.id }"
           >
-            <div class="syndrome6__factor-head">
-              <svg class="syndrome6__factor-icon" fill="none" aria-hidden="true">
+            <div class="ckm-syndrome__factor-head">
+              <svg class="ckm-syndrome__factor-icon" fill="none" aria-hidden="true">
                 <use :href="`#ficon-${factor.id}`"></use>
               </svg>
-              <h4 class="syndrome6__factor-title">{{ factor.label }}</h4>
+              <h4 class="ckm-syndrome__factor-title">{{ factor.label }}</h4>
             </div>
-            <p class="syndrome6__factor-desc">{{ factor.description }}</p>
+            <p class="ckm-syndrome__factor-desc">{{ factor.description }}</p>
           </div>
         </section>
       </div>
@@ -8701,7 +8742,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* ─── Design tokens ──────────────────────────────────────────────────────── */
-.syndrome6 {
+.ckm-syndrome {
   --accent: #c10e21;
   --ink: #1a1a1a;
   --ink-muted: #4a4a4a;
@@ -8714,101 +8755,234 @@ onBeforeUnmount(() => {
   background: var(--surface);
 }
 
-/* ─── Two-column layout ──────────────────────────────────────────────────── */
-.syndrome6__grid {
-  max-width: 1400px;
+/* ─── Stacked layout: infographic on top, content beneath ────────────────── */
+.ckm-syndrome__grid {
+  max-width: 1000px;
   margin: 0 auto;
   padding: 0 2rem;
-  display: grid;
-  grid-template-columns: 1.75fr 1fr;
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  /* stretch (not start) so the visual column gets the full row height — that's
-     what gives the sticky inner room to travel. */
-  align-items: stretch;
 }
 
-/* ─── Sticky visual ──────────────────────────────────────────────────────── */
-.syndrome6__sticky {
+/* ─── Sticky visual ───────────────────────────────────────────────────────
+   The visual cell pins to the top while the text column scrolls beneath it. */
+.ckm-syndrome__visual {
   position: sticky;
-  top: 0rem;
+  top: 0;
   padding-top: 3rem;
+  z-index: 2;
+  background: var(--surface);
+}
+.ckm-syndrome__visual::after {
+  content: '';
+  position: absolute;
+  bottom: -1.5rem;
+  left: 0;
+  width: 100%;
+  height: 1.5rem;
+  background: linear-gradient(var(--surface) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.ckm-syndrome__sticky {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1rem;
+  padding: 0.5rem 0;
 }
 
-.syndrome6__svg {
+.ckm-syndrome__svg {
   width: 100%;
 }
 
-.syndrome6__svg :deep(svg) {
+.ckm-syndrome__svg :deep(svg) {
   width: 100%;
   height: auto;
   display: block;
 }
 
-.syndrome6__svg :deep(#title-text) {
+.ckm-syndrome__svg :deep(#title-text) {
   opacity: 0;
 }
 
 /* Stage groups: active = full color, future = muted */
-.syndrome6__svg :deep(.svg-stage) {
+.ckm-syndrome__svg :deep(.svg-stage) {
   transition:
     opacity 0.45s ease,
     filter 0.45s ease;
 }
-.syndrome6__svg :deep(.svg-stage.is-muted) {
+.ckm-syndrome__svg :deep(.svg-stage.is-muted) {
   opacity: 0.2;
   filter: grayscale(0.55);
 }
-.syndrome6__svg :deep(.svg-stage.is-active) {
+.ckm-syndrome__svg :deep(.svg-stage.is-active) {
   opacity: 1;
 }
 
 /* Arrow heading segments light up cumulatively */
-.syndrome6__svg :deep(.svg-arrow-seg) {
+.ckm-syndrome__svg :deep(.svg-arrow-seg) {
   opacity: 0.4;
   transition: opacity 0.45s ease;
 }
-.syndrome6__svg :deep(.svg-arrow-seg.is-active) {
+.ckm-syndrome__svg :deep(.svg-arrow-seg.is-active) {
   opacity: 1;
 }
 
 /* Factors — the read factor glows; its siblings dim within the active stage */
-.syndrome6__svg :deep(.svg-factor) {
+.ckm-syndrome__svg :deep(.svg-factor) {
   pointer-events: none;
   transition:
     opacity 0.3s ease,
     filter 0.3s ease;
 }
-.syndrome6__svg :deep(.svg-stage.has-selection .svg-factor:not(.is-selected)) {
+.ckm-syndrome__svg :deep(.svg-stage.has-selection .svg-factor:not(.is-selected)) {
   opacity: 0.4;
 }
-.syndrome6__svg :deep(.svg-factor.is-selected) {
+.ckm-syndrome__svg :deep(.svg-factor.is-selected) {
   filter: drop-shadow(0 0 7px rgba(193, 14, 33, 0.7));
 }
 
 /* ─── Scrolling text column ──────────────────────────────────────────────── */
-.syndrome6__content {
-  padding: 0 0 50vh;
+.ckm-syndrome__content {
+  padding: 0 0 10vh;
 }
 
-.syndrome6__intro {
-  padding: 5% 0 10%;
+/* ─── Terms & abbreviations legend ───────────────────────────────────────── */
+.ckm-syndrome__legend {
+  margin: 1rem 0 0;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid #cfcfcf;
+  border-radius: 18px;
+  background: #f4f3f1;
+  font-family: 'Myriad Pro', 'Helvetica Neue', Arial, sans-serif;
+}
+@media (min-width: 1024px) {
+  .ckm-syndrome__legend {
+    margin-inline: 5%;
+  }
+}
+
+.ckm-syndrome__legend-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 1.1rem;
+}
+
+.ckm-syndrome__legend-icon {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--ink);
+  opacity: 0.825;
+}
+
+.ckm-syndrome__legend-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  opacity: 0.825;
+}
+@media (min-width: 1024px) {
+  .ckm-syndrome__legend-title {
+    font-size: 0.75rem;
+  }
+}
+
+/* Two columns: general terms (left), abbreviations (right, vertically centered
+   against the taller left column — matching the approved layout). */
+.ckm-syndrome__legend-cols {
+  display: grid;
+  gap: 0;
+}
+@media (min-width: 640px) {
+  .ckm-syndrome__legend-cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem clamp(1.5rem, 4vw, 3.5rem);
+  }
+}
+
+/* Each list: term column (right-aligned) + definition column (left-aligned). */
+.ckm-syndrome__legend-list {
+  margin: 0;
+  display: grid;
+  column-gap: 0.5rem;
+  row-gap: 0;
+  align-content: start;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  opacity: 0.825;
+}
+@media (min-width: 640px) {
+  .ckm-syndrome__legend-list {
+    grid-template-columns: auto 1fr;
+    row-gap: 0.4rem;
+  }
+}
+@media (min-width: 1024px) {
+  .ckm-syndrome__legend-list {
+    font-size: 0.75rem;
+  }
+}
+
+.ckm-syndrome__legend-term {
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (min-width: 640px) {
+  .ckm-syndrome__legend-term {
+    text-align: right;
+  }
+}
+
+.ckm-syndrome__legend-def {
+  margin: 0;
+  color: var(--ink-muted);
+  padding-bottom: 0.5rem;
+}
+@media (min-width: 640px) {
+  .ckm-syndrome__legend-def {
+    padding-bottom: 0;
+  }
+  .ckm-syndrome__legend-def::before {
+    content: '- ';
+  }
+}
+
+.ckm-syndrome__legend-note {
+  font-style: italic;
+}
+
+.ckm-syndrome__legend-sublist {
+  margin: 0.15rem 0 0;
+  padding-left: 1.1rem;
+  list-style-type: circle;
+}
+.ckm-syndrome__legend-sublist li {
+  margin: 0.05rem 0;
+}
+
+.ckm-syndrome__intro {
+  padding: 5% 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
+@media (min-width: 1024px) {
+  .ckm-syndrome__intro {
+    margin-inline: auto;
+    width: max-content;
+  }
+}
 
-.syndrome6__title {
+.ckm-syndrome__title {
   font-size: clamp(1.75rem, 3.5vw, 2.5rem);
   font-weight: 600;
   margin: 0 0 1rem;
 }
 
-.syndrome6__lede {
+.ckm-syndrome__lede {
   margin: 0;
   max-width: 46ch;
   font-size: clamp(1rem, 1.4vw, 1.1875rem);
@@ -8816,35 +8990,65 @@ onBeforeUnmount(() => {
   color: var(--ink-muted);
 }
 
-/* Each stage block is tall enough to dwell under the read line as it scrolls. */
-.syndrome6__stage {
-  padding: 6vh 0;
-  border-top: 1px solid var(--border);
+/* Each stage is a rounded card whose border / background / accent are tinted to
+   match that stage's color in the illustration (set per-stage below). */
+.ckm-syndrome__stage {
+  --stage-color: var(--border);
+  margin: 0 0 clamp(2rem, 6vh, 4rem);
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border: 5px solid color-mix(in srgb, var(--stage-color), black 12%);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--stage-color) 15%, #fff);
   opacity: 0.55;
-  transition: opacity 0.4s ease;
+  transition:
+    opacity 0.4s ease,
+    box-shadow 0.35s ease;
 }
-.syndrome6__stage.is-active {
+@media (min-width: 1024px) {
+  .ckm-syndrome__stage {
+    margin-inline: 5%;
+  }
+}
+.ckm-syndrome__stage.is-active {
   opacity: 1;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--stage-color) 30%, transparent);
 }
 
-.syndrome6__stage-label {
+/* Per-stage colors — pulled from each stage's fill in the infographic. */
+.ckm-syndrome__stage[data-stage-id='0'] {
+  --stage-color: #739860;
+}
+.ckm-syndrome__stage[data-stage-id='1'] {
+  --stage-color: #f0e4a8;
+}
+.ckm-syndrome__stage[data-stage-id='2'] {
+  --stage-color: #ebb867;
+}
+.ckm-syndrome__stage[data-stage-id='3'] {
+  --stage-color: #d89354;
+}
+.ckm-syndrome__stage[data-stage-id='4'] {
+  --stage-color: #dc6957;
+}
+
+.ckm-syndrome__stage-label {
   margin: 0 0 0.5rem;
   font-family: 'Myriad Pro', 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: color-mix(in srgb, var(--stage-color), black 35%);
 }
 
-.syndrome6__stage-title {
+.ckm-syndrome__stage-title {
   font-size: clamp(1.375rem, 2.4vw, 1.875rem);
   font-weight: 600;
   margin: 0 0 1rem;
   line-height: 1.15;
 }
 
-.syndrome6__stage-desc {
+.ckm-syndrome__stage-desc {
   margin: 0;
   font-size: clamp(0.9375rem, 1.2vw, 1.0625rem);
   line-height: 1.65;
@@ -8852,7 +9056,7 @@ onBeforeUnmount(() => {
 }
 
 /* ─── Factor blocks ──────────────────────────────────────────────────────── */
-.syndrome6__factor {
+.ckm-syndrome__factor {
   margin-top: 1.5rem;
   padding: 1.1rem 1.25rem;
   border: 1px solid var(--border);
@@ -8865,98 +9069,53 @@ onBeforeUnmount(() => {
     opacity 0.3s ease;
   opacity: 0.7;
 }
-.syndrome6__factor.is-active {
+.ckm-syndrome__factor.is-active {
   opacity: 1;
   border-left-color: var(--accent);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
 }
 
-.syndrome6__factor-head {
+.ckm-syndrome__factor-head {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin: 0 0 0.5rem;
 }
 
-.syndrome6__sprite {
+.ckm-syndrome__sprite {
   position: absolute;
   width: 0;
   height: 0;
   overflow: hidden;
 }
 
-.syndrome6__factor-icon {
+.ckm-syndrome__factor-icon {
   flex: 0 0 auto;
   width: 48px;
   height: 48px;
   display: block;
 }
 
-.syndrome6__factor-title {
+.ckm-syndrome__factor-title {
   margin: 0;
   font-size: 1.0625rem;
   font-weight: 600;
 }
 
-.syndrome6__factor-desc {
+.ckm-syndrome__factor-desc {
   margin: 0;
   font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--ink-muted);
 }
 
-/* ─── Responsive: stack visual on top (sticky), text below ───────────────── */
-@media (max-width: 860px) {
-  .syndrome6__grid {
-    grid-template-columns: 1fr;
-    gap: 0;
-    padding: 0 1.25rem;
-  }
-
-  /* The visual cell itself sticks within the (tall) grid, so it pins to the top
-     while the text column scrolls beneath it. */
-  .syndrome6__visual {
-    position: sticky;
-    top: 0;
-    padding-top: 3rem;
-    /* height: 31svh; */
-    z-index: 2;
-    background: var(--surface);
-  }
-  .syndrome6__visual::after {
-    content: '';
-    position: absolute;
-    bottom: -1.5rem;
-    left: 0;
-    width: 100%;
-    height: 1.5rem;
-    background: linear-gradient(var(--surface) 0%, transparent 100%);
-    pointer-events: none;
-  }
-
-  .syndrome6__sticky {
-    position: static;
-    min-height: 0;
-    height: 100%;
-    padding: 0.5rem 0;
-  }
-
-  .syndrome6__svg {
-    max-width: 100%;
-  }
-
-  .syndrome6__intro {
-    min-height: 40vh;
-  }
-}
-
 /* ─── Reduced motion ─────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .syndrome6__svg :deep(.svg-stage),
-  .syndrome6__svg :deep(.svg-arrow-seg),
-  .syndrome6__svg :deep(.svg-factor),
-  .syndrome6__stage,
-  .syndrome6__factor {
+  .ckm-syndrome__svg :deep(.svg-stage),
+  .ckm-syndrome__svg :deep(.svg-arrow-seg),
+  .ckm-syndrome__svg :deep(.svg-factor),
+  .ckm-syndrome__stage,
+  .ckm-syndrome__factor {
     transition: none !important;
   }
 }
