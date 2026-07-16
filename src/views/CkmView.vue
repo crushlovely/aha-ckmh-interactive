@@ -3,7 +3,8 @@ import { onMounted, onBeforeUnmount } from 'vue'
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import CkmhConnectionsV9 from '../components/ckmh-connections-v9.vue'
+import CkmhConnections from '../components/ckmh-connections.vue'
+import CkmSyndrome from '../components/ckm-syndrome.vue'
 import { ckmhData } from '../data/ckmh-connections.js'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -40,6 +41,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main>
-    <CkmhConnectionsV9 :ckmh-data="ckmhData" />
+    <CkmhConnections :ckmh-data="ckmhData" />
+    <CkmSyndrome />
   </main>
 </template>
